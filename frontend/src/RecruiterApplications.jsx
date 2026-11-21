@@ -84,54 +84,157 @@ function RecruiterApplications({ company, onBack }) {
     return job ? job.title : 'Unknown Job'
   }
 
+  function getStatusStyle(status) {
+    switch (status) {
+      case 'Selected':
+        return 'bg-green-100 text-green-700'
+      case 'Rejected':
+        return 'bg-red-100 text-red-700'
+      case 'Shortlisted':
+        return 'bg-blue-100 text-blue-700'
+      default:
+        return 'bg-amber-100 text-amber-700'
+    }
+  }
+
   if (loading) {
-    return <div className="recruiter-page">Loading applications...</div>
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <p className="text-sm font-medium text-slate-600">
+          Loading applications...
+        </p>
+      </div>
+    )
   }
 
   return (
-    <div className="recruiter-page">
-      <div className="recruiter-page-header">
-        <button className="secondary-btn" onClick={onBack}>
-          Back to Dashboard
-        </button>
-        <h2>Applications Received</h2>
-        <p>Company: {company.companyName}</p>
-      </div>
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-8">
+          <button
+            onClick={onBack}
+            className="mb-5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            ← Back to Dashboard
+          </button>
 
-      {message && <p className="form-message">{message}</p>}
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900">
+            Applications Received
+          </h2>
 
-      {applications.length === 0 ? (
-        <p>No applications have been received for your jobs yet.</p>
-      ) : (
-        <div className="recruiter-job-list">
-          {applications.map((application) => (
-            <div
-              className="recruiter-job-card"
-              key={application.applicationId}
-            >
-              <h3>Application #{application.applicationId}</h3>
-              <p><strong>Job:</strong> {getJobTitle(application.jobId)}</p>
-              <p><strong>Job ID:</strong> {application.jobId}</p>
-              <p><strong>Student ID:</strong> {application.studentId}</p>
-              <p><strong>Applied Date:</strong> {application.appliedDate}</p>
-              <p><strong>Current Status:</strong> {application.status}</p>
-
-              <label>Update Status</label>
-              <select
-                value={application.status}
-                onChange={(event) =>
-                  updateStatus(application.applicationId, event.target.value)
-                }
-              >
-                <option value="Applied">Applied</option>
-                <option value="Shortlisted">Shortlisted</option>
-                <option value="Rejected">Rejected</option>
-                <option value="Selected">Selected</option>
-              </select>
-            </div>
-          ))}
+          <p className="mt-2 text-sm text-slate-600">
+            Company:{' '}
+            <span className="font-semibold text-slate-800">
+              {company.companyName}
+            </span>
+          </p>
         </div>
-      )}
+
+        {message && (
+          <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+            {message}
+          </div>
+        )}
+
+        <div className="mb-5 flex items-center justify-between">
+          <h3 className="text-xl font-bold text-slate-900">
+            Student Applications
+          </h3>
+
+          <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+            {applications.length}{' '}
+            {applications.length === 1 ? 'Application' : 'Applications'}
+          </span>
+        </div>
+
+        {applications.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <h3 className="text-lg font-semibold text-slate-800">
+              No applications received
+            </h3>
+            <p className="mt-2 text-sm text-slate-500">
+              No students have applied for your jobs yet.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {applications.map((application) => (
+              <div
+                key={application.applicationId}
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md"
+              >
+                <div className="mb-5 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">
+                      Application #{application.applicationId}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {getJobTitle(application.jobId)}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(application.status)}`}
+                  >
+                    {application.status}
+                  </span>
+                </div>
+
+                <div className="space-y-3 text-sm text-slate-600">
+                  <p>
+                    <span className="font-semibold text-slate-800">Job ID:</span>{' '}
+                    {application.jobId}
+                  </p>
+
+                  <p>
+                    <span className="font-semibold text-slate-800">
+                      Student ID:
+                    </span>{' '}
+                    {application.studentId}
+                  </p>
+
+                  <p>
+                    <span className="font-semibold text-slate-800">
+                      Applied Date:
+                    </span>{' '}
+                    {application.appliedDate}
+                  </p>
+
+                  <p>
+                    <span className="font-semibold text-slate-800">
+                      Current Status:
+                    </span>{' '}
+                    {application.status}
+                  </p>
+                </div>
+
+                <div className="mt-6 border-t border-slate-100 pt-4">
+                  <label
+                    htmlFor={`status-${application.applicationId}`}
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Update Application Status
+                  </label>
+
+                  <select
+                    id={`status-${application.applicationId}`}
+                    value={application.status}
+                    onChange={(event) =>
+                      updateStatus(application.applicationId, event.target.value)
+                    }
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  >
+                    <option value="Applied">Applied</option>
+                    <option value="Shortlisted">Shortlisted</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Selected">Selected</option>
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

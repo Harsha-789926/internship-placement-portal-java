@@ -123,46 +123,82 @@ function MySkills({ student, onBack }) {
     (skill) => !mySkillIds.includes(skill.skillId)
   )
 
+  const inputClass =
+    'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+
   return (
-    <div className="my-skills-page">
-      <div className="jobs-header">
-        <button className="back-button" onClick={onBack}>
-          ← Back to Dashboard
-        </button>
+    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-10">
+          <button
+            onClick={onBack}
+            className="mb-8 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            ← Back to Dashboard
+          </button>
 
-        <p className="tagline">STUDENT PORTAL</p>
-        <h1>My Skills</h1>
-        <p>Manage your technical skills and strengthen your profile.</p>
-      </div>
+          <p className="mb-2 text-xs font-bold tracking-[0.2em] text-blue-600">
+            STUDENT PORTAL
+          </p>
 
-      <div className="skills-container">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            My Skills
+          </h1>
 
-        <div className="skills-summary">
-          <h2>My Technical Skills</h2>
-          <p>
-            You have added <strong>{mySkills.length}</strong> skill(s)
-            to your profile.
+          <p className="mt-3 text-sm text-slate-600 sm:text-base">
+            Manage your technical skills and strengthen your profile.
+          </p>
+        </div>
+
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-slate-900">
+            My Technical Skills
+          </h2>
+
+          <p className="mt-2 text-sm text-slate-600">
+            You have added{' '}
+            <strong className="text-blue-600">{mySkills.length}</strong>{' '}
+            skill(s) to your profile.
           </p>
         </div>
 
         {message && (
-          <p className="skills-message" role="status">
+          <div
+            role="status"
+            className={`mb-5 rounded-lg border px-4 py-3 text-sm ${
+              message.toLowerCase().includes('successfully')
+                ? 'border-green-200 bg-green-50 text-green-700'
+                : 'border-amber-200 bg-amber-50 text-amber-700'
+            }`}
+          >
             {message}
-          </p>
+          </div>
         )}
 
         {error && (
-          <p className="jobs-error">{error}</p>
+          <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
         )}
 
-        <div className="add-skill-card">
-          <h2>Add a New Skill</h2>
+        <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="mb-2 text-xl font-bold text-slate-900">
+            Add a New Skill
+          </h2>
 
-          <form onSubmit={handleAddSkill}>
+          <p className="mb-5 text-sm text-slate-500">
+            Select a technical skill to add it to your profile.
+          </p>
+
+          <form
+            onSubmit={handleAddSkill}
+            className="flex flex-col gap-4 sm:flex-row"
+          >
             <select
               value={selectedSkill}
               onChange={(event) => setSelectedSkill(event.target.value)}
               required
+              className={inputClass}
             >
               <option value="">Select a skill</option>
 
@@ -175,44 +211,66 @@ function MySkills({ student, onBack }) {
 
             <button
               type="submit"
-              className="primary-button"
               disabled={saving || skillsToAdd.length === 0}
+              className="shrink-0 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400"
             >
               {saving ? 'Adding...' : 'Add Skill'}
             </button>
           </form>
 
           {skillsToAdd.length === 0 && !loading && (
-            <p className="skills-note">
+            <p className="mt-4 text-sm text-green-700">
               You have already added all available skills.
             </p>
           )}
         </div>
 
-        <div className="my-skills-list">
-          <h2>Skills in My Profile</h2>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-slate-900">
+              Skills in My Profile
+            </h2>
 
-          {loading && <p>Loading your skills...</p>}
+            <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+              {mySkills.length} Skills
+            </span>
+          </div>
 
-          {!loading && !error && mySkills.length === 0 && (
-            <p className="skills-empty">
-              No skills added yet. Select a skill above to get started.
+          {loading && (
+            <p className="py-6 text-center text-sm text-slate-600">
+              Loading your skills...
             </p>
           )}
 
+          {!loading && !error && mySkills.length === 0 && (
+            <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
+              <p className="text-sm text-slate-600">
+                No skills added yet. Select a skill above to get started.
+              </p>
+            </div>
+          )}
+
           {!loading && mySkills.length > 0 && (
-            <div className="skill-items">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {mySkills.map((skill) => (
-                <div className="skill-item" key={skill.skillId}>
-                  <div>
-                    <span className="skill-icon">⚡</span>
-                    <strong>{skill.skillName}</strong>
+                <div
+                  key={skill.skillId}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-blue-200"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-lg">
+                      ⚡
+                    </span>
+
+                    <strong className="truncate text-sm font-semibold text-slate-800">
+                      {skill.skillName}
+                    </strong>
                   </div>
 
                   <button
-                    className="remove-skill-button"
                     onClick={() => handleRemoveSkill(skill.skillId)}
                     disabled={deletingSkillId === skill.skillId}
+                    className="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {deletingSkillId === skill.skillId
                       ? 'Removing...'
@@ -223,7 +281,6 @@ function MySkills({ student, onBack }) {
             </div>
           )}
         </div>
-
       </div>
     </div>
   )

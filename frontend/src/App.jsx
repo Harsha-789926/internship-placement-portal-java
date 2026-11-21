@@ -1,7 +1,7 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { studentLogin, companyLogin, adminLogin } from './services/api'
-import './App.css'
 
 import StudentDashboard from './StudentDashboard'
 import RecruiterDashboard from './RecruiterDashboard'
@@ -22,8 +22,15 @@ import ManageJobs from './ManageJobs'
 import RecruiterApplications from './RecruiterApplications'
 
 function App() {
+  const navigate = useNavigate()
+  const location = useLocation()
 
-  // Restore saved student information
+  // Navigate to a new page and add it to browser history.
+  const goToPage = (path, state = {}) => {
+    navigate(path, { state })
+  }
+
+  // Restore student session.
   const [studentData, setStudentData] = useState(() => {
     try {
       const savedStudent = localStorage.getItem('careerbridgeStudent')
@@ -34,7 +41,7 @@ function App() {
     }
   })
 
-  // Restore saved recruiter information
+  // Restore recruiter session.
   const [recruiterData, setRecruiterData] = useState(() => {
     try {
       const savedRecruiter = localStorage.getItem('careerbridgeCompany')
@@ -45,7 +52,7 @@ function App() {
     }
   })
 
-  // Restore saved admin information
+  // Restore admin session.
   const [adminData, setAdminData] = useState(() => {
     try {
       const savedAdmin = localStorage.getItem('careerbridgeAdmin')
@@ -56,7 +63,6 @@ function App() {
     }
   })
 
-  // Initial page
   const [page, setPage] = useState(() => {
     if (studentData) return 'studentDashboard'
     if (recruiterData) return 'recruiterDashboard'
@@ -67,81 +73,193 @@ function App() {
   const [role, setRole] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-
   const [loading, setLoading] = useState(false)
   const [loginMessage, setLoginMessage] = useState('')
 
-  // Student module navigation
   const [showBrowseJobs, setShowBrowseJobs] = useState(false)
   const [showMyApplications, setShowMyApplications] = useState(false)
   const [showEducation, setShowEducation] = useState(false)
   const [showMySkills, setShowMySkills] = useState(false)
   const [showStudentProfile, setShowStudentProfile] = useState(false)
 
-  // Recruiter module navigation
   const [recruiterPage, setRecruiterPage] = useState('dashboard')
-
-  // Admin module navigation
   const [adminPage, setAdminPage] = useState('dashboard')
 
-  // =====================================
-  // LOGIN
-  // =====================================
+  // Restore the correct screen when browser Back/Forward is used.
+  useEffect(() => {
+    const path = location.pathname
 
-  
-const handleLogin = async (event) => {
-  event.preventDefault()
+    // Reset nested page selections.
+    setShowBrowseJobs(false)
+    setShowMyApplications(false)
+    setShowEducation(false)
+    setShowMySkills(false)
+    setShowStudentProfile(false)
+    setRecruiterPage('dashboard')
+    setAdminPage('dashboard')
 
-  setLoginMessage('')
-  setLoading(true)
-
-  try {
-    const cleanEmail = email.trim()
-
-    if (role === 'Student') {
-      const data = await studentLogin(cleanEmail, password)
-
-      setStudentData(data)
-      localStorage.setItem('careerbridgeStudent', JSON.stringify(data))
-
-      setLoginMessage('Student login successful!')
-      setPage('studentDashboard')
-
-    } else if (role === 'Recruiter') {
-      const data = await companyLogin(cleanEmail, password)
-
-      setRecruiterData(data)
-      localStorage.setItem('careerbridgeCompany', JSON.stringify(data))
-
-      setRecruiterPage('dashboard')
-      setLoginMessage('Recruiter login successful!')
-      setPage('recruiterDashboard')
-
-    } else if (role === 'Admin') {
-      const data = await adminLogin(cleanEmail, password)
-
-      setAdminData(data)
-      localStorage.setItem('careerbridgeAdmin', JSON.stringify(data))
-
-      setAdminPage('dashboard')
-      setLoginMessage('Admin login successful!')
-      setPage('adminDashboard')
-
-    } else {
-      throw new Error('Please select a valid login role.')
+    if (path === '/') {
+      if (location.state?.loggedOut) {
+        setPage('home')
+        setRole('')
+      } else if (studentData) {
+        setPage('studentDashboard')
+      } else if (recruiterData) {
+        setPage('recruiterDashboard')
+      } else if (adminData) {
+        setPage('adminDashboard')
+      } else {
+        setPage('home')
+      }
+      return
     }
 
-  } catch (error) {
-    setLoginMessage(error.message || 'Login failed. Please try again.')
-  } finally {
-    setLoading(false)
+    if (path === '/roles') {
+      setPage('roles')
+      return
+    }
+
+    if (path === '/login') {
+      setPage('login')
+      setRole(location.state?.role || '')
+      return
+    }
+
+    if (path === '/register') {
+      setPage('register')
+      setRole('Student')
+      return
+    }
+
+    if (path.startsWith('/student')) {
+      if (!studentData) {
+        navigate('/', {
+          replace: true,
+          state: { loggedOut: true }
+        })
+        return
+      }
+
+      setPage('studentDashboard')
+
+      if (path === '/student/browse-jobs') {
+        setShowBrowseJobs(true)
+      } else if (path === '/student/applications') {
+        setShowMyApplications(true)
+      } else if (path === '/student/education') {
+        setShowEducation(true)
+      } else if (path === '/student/skills') {
+        setShowMySkills(true)
+      } else if (path === '/student/profile') {
+        setShowStudentProfile(true)
+      }
+      return
+    }
+
+    if (path.startsWith('/recruiter')) {
+      if (!recruiterData) {
+        navigate('/', {
+          replace: true,
+          state: { loggedOut: true }
+        })
+        return
+      }
+
+      setPage('recruiterDashboard')
+
+      if (path === '/recruiter/post-job') {
+        setRecruiterPage('postJob')
+      } else if (path === '/recruiter/manage-jobs') {
+        setRecruiterPage('manageJobs')
+      } else if (path === '/recruiter/applications') {
+        setRecruiterPage('applications')
+      }
+      return
+    }
+
+    if (path.startsWith('/admin')) {
+      if (!adminData) {
+        navigate('/', {
+          replace: true,
+          state: { loggedOut: true }
+        })
+        return
+      }
+
+      setPage('adminDashboard')
+
+      if (path === '/admin/students') {
+        setAdminPage('students')
+      } else if (path === '/admin/companies') {
+        setAdminPage('companies')
+      } else if (path === '/admin/applications') {
+        setAdminPage('applications')
+      }
+      return
+    }
+
+    // Unknown paths return to Home.
+    setPage('home')
+    navigate('/', { replace: true })
+  }, [
+    location.key,
+    location.pathname,
+    studentData,
+    recruiterData,
+    adminData,
+    navigate
+  ])
+
+  // LOGIN
+  const handleLogin = async (event) => {
+    event.preventDefault()
+    setLoginMessage('')
+    setLoading(true)
+
+    try {
+      const cleanEmail = email.trim()
+
+      if (role === 'Student') {
+        const data = await studentLogin(cleanEmail, password)
+
+        setStudentData(data)
+        localStorage.setItem('careerbridgeStudent', JSON.stringify(data))
+
+        setLoginMessage('Student login successful!')
+        goToPage('/student')
+
+      } else if (role === 'Recruiter') {
+        const data = await companyLogin(cleanEmail, password)
+
+        setRecruiterData(data)
+        localStorage.setItem('careerbridgeCompany', JSON.stringify(data))
+
+        setRecruiterPage('dashboard')
+        setLoginMessage('Recruiter login successful!')
+        goToPage('/recruiter')
+
+      } else if (role === 'Admin') {
+        const data = await adminLogin(cleanEmail, password)
+
+        setAdminData(data)
+        localStorage.setItem('careerbridgeAdmin', JSON.stringify(data))
+
+        setAdminPage('dashboard')
+        setLoginMessage('Admin login successful!')
+        goToPage('/admin')
+
+      } else {
+        throw new Error('Please select a valid login role.')
+      }
+
+    } catch (error) {
+      setLoginMessage(error.message || 'Login failed. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
-}
 
-  // =====================================
   // LOGOUT
-  // =====================================
-
   const handleLogout = () => {
     setStudentData(null)
     setRecruiterData(null)
@@ -151,9 +269,7 @@ const handleLogin = async (event) => {
     localStorage.removeItem('careerbridgeCompany')
     localStorage.removeItem('careerbridgeAdmin')
 
-    setPage('home')
     setRole('')
-
     setEmail('')
     setPassword('')
     setLoginMessage('')
@@ -166,66 +282,60 @@ const handleLogin = async (event) => {
 
     setRecruiterPage('dashboard')
     setAdminPage('dashboard')
+
+    goToPage('/', { loggedOut: true })
   }
 
-  // =====================================
-  // LOGIN AND REGISTRATION NAVIGATION
-  // =====================================
-
+  // OPEN LOGIN
   const openLogin = (selectedRole) => {
     setRole(selectedRole)
     setEmail('')
     setPassword('')
     setLoginMessage('')
-    setPage('login')
+
+    goToPage('/login', { role: selectedRole })
   }
 
+  // OPEN STUDENT REGISTRATION
   const openRegistration = () => {
     setRole('Student')
     setLoginMessage('')
-    setPage('register')
+
+    goToPage('/register')
   }
 
+  // REGISTRATION SUCCESS
   const handleRegistrationSuccess = () => {
     setRole('Student')
     setEmail('')
     setPassword('')
     setLoginMessage('')
-    setPage('login')
+
+    goToPage('/login', { role: 'Student' })
   }
 
-  // =====================================
-  // STUDENT NAVIGATION
-  // =====================================
-
+  // RETURN TO STUDENT DASHBOARD
   const backToDashboard = () => {
-    setShowBrowseJobs(false)
-    setShowMyApplications(false)
-    setShowEducation(false)
-    setShowMySkills(false)
-    setShowStudentProfile(false)
+    goToPage('/student')
   }
 
+  // UPDATE STUDENT PROFILE
   const handleProfileUpdated = (updatedStudent) => {
     setStudentData(updatedStudent)
-
     localStorage.setItem(
       'careerbridgeStudent',
       JSON.stringify(updatedStudent)
     )
   }
 
-  // =====================================
-  // RECRUITER DASHBOARD AND MODULES
-  // =====================================
-
+  // RECRUITER MODULES
   if (page === 'recruiterDashboard' && recruiterData) {
 
     if (recruiterPage === 'postJob') {
       return (
         <PostJob
           company={recruiterData}
-          onBack={() => setRecruiterPage('dashboard')}
+          onBack={() => goToPage('/recruiter')}
         />
       )
     }
@@ -234,7 +344,7 @@ const handleLogin = async (event) => {
       return (
         <ManageJobs
           company={recruiterData}
-          onBack={() => setRecruiterPage('dashboard')}
+          onBack={() => goToPage('/recruiter')}
         />
       )
     }
@@ -243,7 +353,7 @@ const handleLogin = async (event) => {
       return (
         <RecruiterApplications
           company={recruiterData}
-          onBack={() => setRecruiterPage('dashboard')}
+          onBack={() => goToPage('/recruiter')}
         />
       )
     }
@@ -252,62 +362,40 @@ const handleLogin = async (event) => {
       <RecruiterDashboard
         company={recruiterData}
         onLogout={handleLogout}
-        onPostJob={() => setRecruiterPage('postJob')}
-        onManageJobs={() => setRecruiterPage('manageJobs')}
-        onViewApplications={() => setRecruiterPage('applications')}
+        onPostJob={() => goToPage('/recruiter/post-job')}
+        onManageJobs={() => goToPage('/recruiter/manage-jobs')}
+        onViewApplications={() => goToPage('/recruiter/applications')}
       />
     )
   }
 
-  // =====================================
-  // ADMIN DASHBOARD
-  // =====================================
-// ADMIN DASHBOARD
+  // ADMIN MODULES
+  if (page === 'adminDashboard' && adminData) {
 
+    if (adminPage === 'students') {
+      return <AdminStudents onBack={() => goToPage('/admin')} />
+    }
 
-if (page === 'adminDashboard' && adminData) {
+    if (adminPage === 'companies') {
+      return <AdminCompanies onBack={() => goToPage('/admin')} />
+    }
 
-  if (adminPage === 'students') {
+    if (adminPage === 'applications') {
+      return <AdminApplications onBack={() => goToPage('/admin')} />
+    }
+
     return (
-      <AdminStudents
-        onBack={() => setAdminPage('dashboard')}
+      <AdminDashboard
+        admin={adminData}
+        onLogout={handleLogout}
+        onManageStudents={() => goToPage('/admin/students')}
+        onVerifyCompanies={() => goToPage('/admin/companies')}
+        onManageApplications={() => goToPage('/admin/applications')}
       />
     )
   }
 
-  if (adminPage === 'companies') {
-    return (
-      <AdminCompanies
-        onBack={() => setAdminPage('dashboard')}
-      />
-    )
-  }
-
-  if (adminPage === 'applications') {
-    return (
-      <AdminApplications
-        onBack={() => setAdminPage('dashboard')}
-      />
-    )
-  }
-
-  return (
-    <AdminDashboard
-      admin={adminData}
-      onLogout={handleLogout}
-      onManageStudents={() => setAdminPage('students')}
-      onVerifyCompanies={() => setAdminPage('companies')}
-      onManageApplications={() => setAdminPage('applications')}
-    />
-  )
-}
-
-
-
-  // =====================================
-  // STUDENT DASHBOARD AND MODULES
-  // =====================================
-
+  // STUDENT MODULES
   if (page === 'studentDashboard' && studentData) {
 
     if (showBrowseJobs) {
@@ -360,128 +448,134 @@ if (page === 'adminDashboard' && adminData) {
       <StudentDashboard
         student={studentData}
         onLogout={handleLogout}
-        onBrowseJobs={() => setShowBrowseJobs(true)}
-        onMyApplications={() => setShowMyApplications(true)}
-        onEducation={() => setShowEducation(true)}
-        onMySkills={() => setShowMySkills(true)}
-        onEditProfile={() => setShowStudentProfile(true)}
+        onBrowseJobs={() => goToPage('/student/browse-jobs')}
+        onMyApplications={() => goToPage('/student/applications')}
+        onEducation={() => goToPage('/student/education')}
+        onMySkills={() => goToPage('/student/skills')}
+        onEditProfile={() => goToPage('/student/profile')}
       />
     )
   }
 
-  // =====================================
   // MAIN APPLICATION PAGES
-  // =====================================
-
   return (
-    <div className="app">
+    <div className="min-h-screen w-full bg-slate-50 text-slate-800">
 
       {/* HOME PAGE */}
       {page === 'home' && (
         <>
-          <nav className="navbar">
+          <nav className="flex w-full items-center justify-between bg-white px-6 py-5 shadow-sm">
+            <h2 className="text-2xl font-bold text-indigo-700">
+              CareerBridge
+            </h2>
 
-            <h2 className="logo">CareerBridge</h2>
-
-            <div className="nav-links">
-              <a href="#home">Home</a>
-              <a href="#about">About</a>
-              <a href="#features">Features</a>
-              <a href="#contact">Contact</a>
+            <div className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
+              <a href="#home" className="hover:text-indigo-600">Home</a>
+              <a href="#about" className="hover:text-indigo-600">About</a>
+              <a href="#features" className="hover:text-indigo-600">Features</a>
+              <a href="#contact" className="hover:text-indigo-600">Contact</a>
             </div>
 
             <button
-              className="nav-button"
-              onClick={() => setPage('roles')}
+              onClick={() => goToPage('/roles')}
+              className="rounded-lg bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700"
             >
               Get Started
             </button>
-
           </nav>
 
-          <section className="hero" id="home">
-
-            <div className="hero-content">
-
-              <p className="tagline">
+          <section
+            id="home"
+            className="flex min-h-[560px] items-center bg-gradient-to-br from-indigo-950 via-indigo-800 to-blue-700 px-6 py-20 text-white"
+          >
+            <div className="mx-auto w-full max-w-7xl">
+              <p className="mb-5 text-sm font-bold tracking-[0.2em] text-indigo-200">
                 YOUR CAREER JOURNEY STARTS HERE
               </p>
 
-              <h1>
+              <h1 className="max-w-3xl text-4xl font-extrabold leading-tight md:text-6xl">
                 Connect Your Skills.
                 <br />
                 Discover Your Future.
               </h1>
 
-              <p>
-                CareerBridge connects students, recruiters, and
-                administrators through one platform for internships
-                and placement opportunities.
+              <p className="mt-6 max-w-2xl text-lg leading-8 text-indigo-100">
+                CareerBridge connects students, recruiters, and administrators
+                through one platform for internships and placement opportunities.
               </p>
 
               <button
-                className="primary-button"
-                onClick={() => setPage('roles')}
+                onClick={() => goToPage('/roles')}
+                className="mt-9 rounded-lg bg-white px-7 py-3.5 font-bold text-indigo-700 shadow-lg hover:bg-indigo-50"
               >
                 Explore CareerBridge
               </button>
-
             </div>
-
           </section>
 
-          <section className="features-section" id="about">
-
-            <p className="tagline">ABOUT CAREERBRIDGE</p>
-
-            <h2>One Platform. Multiple Opportunities.</h2>
-
-            <p className="section-description">
-              Manage placements, discover opportunities, and
-              connect talented students with recruiters.
+          <section id="about" className="px-6 py-20 text-center">
+            <p className="text-sm font-bold tracking-widest text-indigo-600">
+              ABOUT CAREERBRIDGE
             </p>
 
-            <div className="features-grid" id="features">
+            <h2 className="mt-3 text-3xl font-bold text-slate-900 md:text-4xl">
+              One Platform. Multiple Opportunities.
+            </h2>
 
-              <div className="feature-card">
-                <div className="feature-icon">🎓</div>
-                <h3>Students</h3>
-                <p>
-                  Create your profile, manage skills, explore jobs,
-                  and track applications.
-                </p>
-              </div>
+            <p className="mx-auto mt-4 max-w-2xl text-slate-600">
+              Manage placements, discover opportunities, and connect talented
+              students with recruiters.
+            </p>
 
-              <div className="feature-card">
-                <div className="feature-icon">🏢</div>
-                <h3>Recruiters</h3>
-                <p>
-                  Connect with talented students and manage
-                  internship and placement opportunities.
-                </p>
-              </div>
-
-              <div className="feature-card">
-                <div className="feature-icon">⚙️</div>
-                <h3>Administrators</h3>
-                <p>
-                  Manage students, verify companies, and monitor
-                  placement activities.
-                </p>
-              </div>
-
+            <div
+              id="features"
+              className="mx-auto mt-12 grid max-w-7xl gap-7 md:grid-cols-3"
+            >
+              {[
+                {
+                  icon: '🎓',
+                  title: 'Students',
+                  description:
+                    'Create your profile, manage skills, explore jobs, and track applications.',
+                },
+                {
+                  icon: '🏢',
+                  title: 'Recruiters',
+                  description:
+                    'Connect with talented students and manage internship and placement opportunities.',
+                },
+                {
+                  icon: '⚙️',
+                  title: 'Administrators',
+                  description:
+                    'Manage students, verify companies, and monitor placement activities.',
+                },
+              ].map((feature) => (
+                <div
+                  key={feature.title}
+                  className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div className="text-4xl">{feature.icon}</div>
+                  <h3 className="mt-5 text-xl font-bold text-slate-900">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-3 leading-7 text-slate-600">
+                    {feature.description}
+                  </p>
+                </div>
+              ))}
             </div>
-
           </section>
 
-          <footer className="footer" id="contact">
-            <h2>CareerBridge</h2>
-
-            <p>
+          <footer
+            id="contact"
+            className="bg-slate-950 px-6 py-10 text-center text-white"
+          >
+            <h2 className="text-2xl font-bold">CareerBridge</h2>
+            <p className="mt-2 text-slate-300">
               Connecting students with career opportunities.
             </p>
-
-            <p>
+            <p className="mt-5 text-sm text-slate-400">
               © 2026 CareerBridge. All rights reserved.
             </p>
           </footer>
@@ -490,194 +584,249 @@ if (page === 'adminDashboard' && adminData) {
 
       {/* ROLE SELECTION PAGE */}
       {page === 'roles' && (
-        <section className="role-page">
-
+        <section className="min-h-screen px-6 py-10">
           <button
-            className="back-button"
-            onClick={() => setPage('home')}
+            onClick={() => goToPage('/')}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
           >
             ← Back to Home
           </button>
 
-          <div className="role-header">
-
-            <p className="tagline">
+          <div className="mx-auto mt-16 max-w-6xl text-center">
+            <p className="text-sm font-bold tracking-widest text-indigo-600">
               WELCOME TO CAREERBRIDGE
             </p>
 
-            <h1>Choose Your Role</h1>
+            <h1 className="mt-3 text-4xl font-extrabold text-slate-900">
+              Choose Your Role
+            </h1>
 
-            <p>
+            <p className="mt-3 text-slate-600">
               Select your account type to continue.
             </p>
 
+            <div className="mt-12 grid gap-7 md:grid-cols-3">
+              {[
+                {
+                  icon: '🎓',
+                  title: 'Student',
+                  description:
+                    'Access your profile, discover jobs, and manage your applications.',
+                  action: () => openLogin('Student'),
+                  button: 'Student Login',
+                },
+                {
+                  icon: '🏢',
+                  title: 'Recruiter',
+                  description:
+                    'Manage your company profile and placement opportunities.',
+                  action: () => openLogin('Recruiter'),
+                  button: 'Recruiter Login',
+                },
+                {
+                  icon: '⚙️',
+                  title: 'Admin',
+                  description:
+                    'Manage students, companies, and placement applications.',
+                  action: () => openLogin('Admin'),
+                  button: 'Admin Login',
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
+                >
+                  <div className="text-5xl">{item.icon}</div>
+
+                  <h2 className="mt-5 text-2xl font-bold text-slate-900">
+                    {item.title}
+                  </h2>
+
+                  <p className="mt-3 min-h-14 text-slate-600">
+                    {item.description}
+                  </p>
+
+                  <button
+                    onClick={item.action}
+                    className="mt-7 w-full rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+                  >
+                    {item.button}
+                  </button>
+
+                  {item.title === 'Student' && (
+                    <button
+                      onClick={openRegistration}
+                      className="mt-3 w-full rounded-lg border border-indigo-200 px-5 py-3 font-semibold text-indigo-700 hover:bg-indigo-50"
+                    >
+                      Create Student Account
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-
-          <div className="role-cards">
-
-            {/* Student */}
-            <div className="role-card">
-
-              <div className="feature-icon">🎓</div>
-
-              <h2>Student</h2>
-
-              <p>
-                Access your profile, discover jobs, and manage
-                your applications.
-              </p>
-
-              <button
-                className="primary-button"
-                onClick={() => openLogin('Student')}
-              >
-                Student Login
-              </button>
-
-              <button
-                className="secondary-button"
-                onClick={openRegistration}
-              >
-                Create Student Account
-              </button>
-
-            </div>
-
-            {/* Recruiter */}
-            <div className="role-card">
-
-              <div className="feature-icon">🏢</div>
-
-              <h2>Recruiter</h2>
-
-              <p>
-                Manage your company profile and placement
-                opportunities.
-              </p>
-
-              <button
-                className="primary-button"
-                onClick={() => openLogin('Recruiter')}
-              >
-                Recruiter Login
-              </button>
-
-            </div>
-
-            {/* Admin */}
-            <div className="role-card">
-
-              <div className="feature-icon">⚙️</div>
-
-              <h2>Admin</h2>
-
-              <p>
-                Manage students, companies, and placement
-                applications.
-              </p>
-
-              <button
-                className="primary-button"
-                onClick={() => openLogin('Admin')}
-              >
-                Admin Login
-              </button>
-
-            </div>
-
-          </div>
-
         </section>
       )}
 
       {/* STUDENT REGISTRATION PAGE */}
       {page === 'register' && (
         <StudentRegistration
-          onBack={() => setPage('roles')}
+          onBack={() => goToPage('/roles')}
           onRegistrationSuccess={handleRegistrationSuccess}
         />
       )}
 
       {/* LOGIN PAGE */}
       {page === 'login' && (
-        <section className="login-page">
+        <section className="flex min-h-screen w-full flex-col lg:flex-row">
 
-          <div className="login-card">
+          <div className="flex w-full flex-col justify-between bg-gradient-to-br from-indigo-950 via-indigo-800 to-blue-700 p-8 text-white lg:min-h-screen lg:w-1/2 lg:p-14">
 
             <button
-              className="back-button"
-              onClick={() => setPage('roles')}
+              onClick={() => goToPage('/')}
+              type="button"
+              className="flex w-fit items-center gap-3 text-xl font-bold"
             >
-              ← Back
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-lg font-extrabold text-indigo-700">
+                CB
+              </span>
+              CareerBridge
             </button>
 
-            <p className="tagline">
-              CAREERBRIDGE PORTAL
-            </p>
+            <div className="my-12">
+              <span className="text-xs font-bold tracking-[0.2em] text-indigo-200">
+                YOUR NEXT CHAPTER STARTS HERE
+              </span>
 
-            <h1>{role} Login</h1>
+              <h2 className="mt-5 text-4xl font-extrabold leading-tight md:text-5xl">
+                Build your future.
+                <br />
+                Make your move.
+              </h2>
 
-            <p className="login-description">
-              Enter your account details to continue.
-            </p>
-
-            <form onSubmit={handleLogin}>
-
-              <label>Email Address</label>
-
-              <input
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-
-              <label>Password</label>
-
-              <input
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-
-              <button
-                type="submit"
-                className="primary-button login-button"
-                disabled={loading}
-              >
-                {loading ? 'Logging in...' : 'Login'}
-              </button>
-
-            </form>
-
-            {loginMessage && (
-              <p className="login-message" role="status">
-                {loginMessage}
+              <p className="mt-6 max-w-lg leading-8 text-indigo-100">
+                One platform connecting students, recruiters and placement
+                teams with meaningful career opportunities.
               </p>
-            )}
 
-            {/* Student Registration Link */}
-            {role === 'Student' && (
-              <p className="registration-link">
-                Don't have a student account?{' '}
+              <div className="mt-9 space-y-4 text-sm font-medium text-indigo-100">
+                <div>✓ Discover opportunities</div>
+                <div>✓ Track your progress</div>
+                <div>✓ Connect with employers</div>
+              </div>
+            </div>
 
-                <button
-                  type="button"
-                  onClick={openRegistration}
-                >
-                  Register here
-                </button>
-              </p>
-            )}
-
+            <p className="text-xs text-indigo-200">
+              © 2026 CareerBridge. All rights reserved.
+            </p>
           </div>
 
+          <div className="flex w-full items-center justify-center bg-slate-50 px-6 py-12 lg:min-h-screen lg:w-1/2">
+            <div className="w-full max-w-md">
+
+              <button
+                onClick={() => goToPage('/roles')}
+                type="button"
+                className="mb-12 text-sm font-semibold text-slate-500 hover:text-indigo-700"
+              >
+                ← Back to role selection
+              </button>
+
+              <div className="mb-8">
+                <span className="text-xs font-bold tracking-widest text-indigo-600">
+                  {role} PORTAL
+                </span>
+
+                <h1 className="mt-3 text-3xl font-extrabold text-slate-900">
+                  Welcome back
+                </h1>
+
+                <p className="mt-2 text-slate-500">
+                  Enter your account details to continue.
+                </p>
+              </div>
+
+              <form onSubmit={handleLogin} className="space-y-5">
+                <div>
+                  <label
+                    htmlFor="login-email"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Email address
+                  </label>
+
+                  <input
+                    id="login-email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    autoComplete="username"
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    Password
+                  </label>
+
+                  <input
+                    id="login-password"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-3 rounded-lg bg-indigo-600 px-5 py-3.5 font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loading ? 'Signing in...' : 'Sign in to your account'}
+                  {!loading && <span>→</span>}
+                </button>
+              </form>
+
+              {loginMessage && (
+                <p
+                  role="status"
+                  className="mt-5 rounded-lg bg-indigo-50 p-3 text-sm font-medium text-indigo-700"
+                >
+                  {loginMessage}
+                </p>
+              )}
+
+              {role === 'Student' && (
+                <p className="mt-7 text-center text-sm text-slate-600">
+                  Don't have a student account?{' '}
+
+                  <button
+                    type="button"
+                    onClick={openRegistration}
+                    className="font-bold text-indigo-600 hover:text-indigo-800"
+                  >
+                    Register here
+                  </button>
+                </p>
+              )}
+
+              <p className="mt-10 text-center text-xs text-slate-400">
+                Your career journey, connected in one place.
+              </p>
+            </div>
+          </div>
         </section>
       )}
-
     </div>
   )
 }
