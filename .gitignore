@@ -1,9 +1,31 @@
-# Compiled files
+
+# Java compiled files
 *.class
 out/
+**/target/
 
 # MySQL Connector/J
 lib/*.jar
 
 # Local database credentials
 src/util/DBConnection.java
+
+# React dependencies and build files
+**/node_modules/
+**/dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local configuration and credentials
+application-local.properties
+
+# Uploaded files
+backend/uploads/
+
+# IDE files
+.idea/
+.vscode/
+*.iml

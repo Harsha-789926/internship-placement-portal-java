@@ -36,6 +36,10 @@ public class JobRequest {
     @FutureOrPresent(message = "Deadline cannot be in the past")
     private LocalDate deadline;
 
+    // Optional: recruiter can select a category.
+    // If empty, backend will detect it automatically.
+    private String aptitudeCategory;
+
     public Integer getJobId() {
         return jobId;
     }
@@ -98,5 +102,13 @@ public class JobRequest {
 
     public void setDeadline(LocalDate deadline) {
         this.deadline = deadline;
+    }
+
+    public String getAptitudeCategory() {
+        return aptitudeCategory;
+    }
+
+    public void setAptitudeCategory(String aptitudeCategory) {
+        this.aptitudeCategory = aptitudeCategory;
     }
 }

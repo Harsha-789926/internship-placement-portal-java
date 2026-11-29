@@ -48,4 +48,22 @@ public class ApplicationController {
         return ResponseEntity.ok(
                 applicationService.getApplicationsByJob(jobId));
     }
+
+    // Recruiter shortlists or rejects a candidate
+    @PutMapping("/recruiter/company/{companyId}/job/{jobId}/application/{applicationId}/status")
+    public ResponseEntity<ApplicationResponse> updateRecruiterApplicationStatus(
+            @PathVariable Integer companyId,
+            @PathVariable Integer jobId,
+            @PathVariable Integer applicationId,
+            @RequestParam String status) {
+
+        return ResponseEntity.ok(
+                applicationService.updateRecruiterApplicationStatus(
+                        companyId,
+                        jobId,
+                        applicationId,
+                        status
+                )
+        );
+    }
 }

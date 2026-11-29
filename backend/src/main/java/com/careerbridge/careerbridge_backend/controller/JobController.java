@@ -10,7 +10,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.bind.annotation.CrossOrigin;
 
 import java.util.List;
 
@@ -25,7 +24,7 @@ public class JobController {
         this.jobService = jobService;
     }
 
-    // Create a new job
+    // CREATE JOB
     @PostMapping
     public ResponseEntity<JobResponse> createJob(
             @Valid @RequestBody JobRequest request) {
@@ -34,14 +33,14 @@ public class JobController {
                 .body(jobService.createJob(request));
     }
 
-    // Get all jobs
+    // GET ALL JOBS
     @GetMapping
     public ResponseEntity<List<JobResponse>> getAllJobs() {
 
         return ResponseEntity.ok(jobService.getAllJobs());
     }
 
-    // Get job by ID
+    // GET JOB BY ID
     @GetMapping("/{jobId}")
     public ResponseEntity<JobResponse> getJobById(
             @PathVariable Integer jobId) {
@@ -49,26 +48,28 @@ public class JobController {
         return ResponseEntity.ok(jobService.getJobById(jobId));
     }
 
-    // Get jobs posted by a company
+    // GET JOBS BY COMPANY
     @GetMapping("/company/{companyId}")
     public ResponseEntity<List<JobResponse>> getJobsByCompany(
             @PathVariable Integer companyId) {
 
         return ResponseEntity.ok(
-                jobService.getJobsByCompany(companyId));
+                jobService.getJobsByCompany(companyId)
+        );
     }
 
-    // Update a job
+    // UPDATE JOB
     @PutMapping("/{jobId}")
     public ResponseEntity<JobResponse> updateJob(
             @PathVariable Integer jobId,
             @Valid @RequestBody JobRequest request) {
 
         return ResponseEntity.ok(
-                jobService.updateJob(jobId, request));
+                jobService.updateJob(jobId, request)
+        );
     }
 
-    // Delete a job
+    // DELETE JOB
     @DeleteMapping("/{jobId}")
     public ResponseEntity<String> deleteJob(
             @PathVariable Integer jobId) {
@@ -76,5 +77,17 @@ public class JobController {
         jobService.deleteJob(jobId);
 
         return ResponseEntity.ok("Job deleted successfully");
+    }
+
+    // GENERATE MISSING APTITUDE TESTS FOR EXISTING JOBS
+    @PostMapping("/generate-missing-aptitude-tests")
+    public ResponseEntity<String> generateMissingAptitudeTests() {
+
+        int count =
+                jobService.generateMissingAptitudeTestsForExistingJobs();
+
+        return ResponseEntity.ok(
+                count + " missing aptitude tests generated successfully."
+        );
     }
 }

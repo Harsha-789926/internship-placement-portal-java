@@ -1,100 +1,142 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const API_BASE_URL = 'http://localhost:8080/api'
 
-function StudentProfile({ student, onBack, onProfileUpdated }) {
-  const [formData, setFormData] = useState({
-    name: student.name || '',
-    email: student.email || '',
-    cgpa: student.cgpa ?? '',
-    branchId: student.branchId ?? '',
-    resumePath: student.resumePath || ''
-  })
-
-  const [saving, setSaving] = useState(false)
+function StudentProfile({ student, onBack }) {
+  const [profile, setProfile] = useState(student)
+  const [loading, setLoading] = useState(false)
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  const handleChange = (event) => {
-    const { name, value } = event.target
+  useEffect(() => {
+    let active = true
 
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value
-    }))
-  }
+    const loadProfile = async () => {
+      setLoading(true)
+      setError('')
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/students/${student.studentId}`
+        )
 
-    setSaving(true)
+        if (!response.ok) {
+          throw new Error('Unable to load student profile.')
+        }
+
+        const data = await response.json()
+
+        if (active) {
+          setProfile(data)
+        }
+      } catch (err) {
+        if (active) setError(err.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadProfile()
+
+    return () => {
+      active = false
+    }
+  }, [student.studentId])
+
+  const handleFileChange = (event) => {
+    const file = event.target.files?.[0]
+
     setMessage('')
     setError('')
 
-    const payload = {
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      cgpa: formData.cgpa === '' ? null : Number(formData.cgpa),
-      branchId: formData.branchId === '' ? null : Number(formData.branchId),
-      resumePath: formData.resumePath.trim()
-    }
-
-    if (
-      payload.cgpa !== null &&
-      (payload.cgpa < 0 || payload.cgpa > 10)
-    ) {
-      setError('CGPA must be between 0 and 10.')
-      setSaving(false)
+    if (!file) {
+      setSelectedFile(null)
       return
     }
 
+    const extension = file.name.split('.').pop().toLowerCase()
+    const allowedExtensions = ['pdf', 'doc', 'docx']
+
+    if (!allowedExtensions.includes(extension)) {
+      setError('Only PDF, DOC, and DOCX files are allowed.')
+      setSelectedFile(null)
+      event.target.value = ''
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Resume file must not exceed 5 MB.')
+      setSelectedFile(null)
+      event.target.value = ''
+      return
+    }
+
+    setSelectedFile(file)
+  }
+
+  const handleUpload = async (event) => {
+    event.preventDefault()
+
+    if (!selectedFile) {
+      setError('Please select a resume file first.')
+      return
+    }
+
+    setUploading(true)
+    setError('')
+    setMessage('')
+
     try {
+      const formData = new FormData()
+      formData.append('file', selectedFile)
+
       const response = await fetch(
-        `${API_BASE_URL}/students/${student.studentId}`,
+        `${API_BASE_URL}/students/${student.studentId}/resume`,
         {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
+          method: 'POST',
+          body: formData
         }
       )
 
-      const data = await response.json().catch(() => ({}))
+      const result = await response.text()
 
       if (!response.ok) {
-        throw new Error(
-          data.message ||
-          data.error ||
-          'Unable to update student profile.'
-        )
+        throw new Error(result || 'Resume upload failed.')
       }
 
-      const updatedStudent = {
-        ...student,
-        ...data
-      }
+      setMessage('Resume uploaded successfully!')
+      setSelectedFile(null)
 
-      onProfileUpdated(updatedStudent)
+      setProfile((previous) => ({
+        ...previous,
+        resumePath: 'uploaded'
+      }))
 
-      setMessage('Profile updated successfully!')
+      const fileInput = document.getElementById('resumeFile')
+      if (fileInput) fileInput.value = ''
+
     } catch (err) {
       setError(err.message)
     } finally {
-      setSaving(false)
+      setUploading(false)
     }
   }
 
-  const inputClass =
-    'w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
-
-  const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700'
+  const details = [
+    { label: 'Student ID', value: profile.studentId },
+    { label: 'Full Name', value: profile.name },
+    { label: 'Email Address', value: profile.email },
+    { label: 'CGPA', value: profile.cgpa ?? 'Not available' },
+    { label: 'Branch ID', value: profile.branchId ?? 'Not assigned' }
+  ]
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-5xl">
-        {/* Page Header */}
+
         <div className="mb-10">
           <button
             className="mb-8 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
@@ -112,161 +154,140 @@ function StudentProfile({ student, onBack, onProfileUpdated }) {
           </h1>
 
           <p className="mt-3 text-sm text-slate-600 sm:text-base">
-            View and update your personal and academic details.
+            View your personal and academic information.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Profile Information */}
-          <div className="h-fit rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 text-3xl font-bold text-blue-700">
-              {student.name?.charAt(0).toUpperCase() || 'S'}
+        {error && (
+          <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {message && (
+          <div role="status" className="mb-6 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+            {message}
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+
+          <div className="mb-8 flex flex-col items-center border-b border-slate-100 pb-8 text-center">
+            <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 text-3xl font-bold text-blue-700">
+              {profile.name?.charAt(0).toUpperCase() || 'S'}
             </div>
 
             <h2 className="text-xl font-bold text-slate-900">
-              {student.name}
+              {profile.name}
             </h2>
 
             <p className="mt-2 break-all text-sm text-slate-500">
-              {student.email}
+              {profile.email}
             </p>
 
-            <div className="mt-5 rounded-lg bg-slate-50 px-4 py-3 text-sm">
-              <span className="font-semibold text-slate-700">
-                Student ID:
-              </span>{' '}
-              <span className="text-slate-600">{student.studentId}</span>
-            </div>
+            <span className="mt-4 rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700">
+              Student ID: {profile.studentId}
+            </span>
           </div>
 
-          {/* Edit Profile Form */}
-          <form
-            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-2"
-            onSubmit={handleSubmit}
-          >
-            <h2 className="mb-6 text-xl font-bold text-slate-900">
-              Edit Profile Details
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-slate-900">
+              Personal & Academic Details
             </h2>
 
-            <div className="space-y-5">
-              <div>
-                <label htmlFor="name" className={labelClass}>
-                  Full Name
-                </label>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              Read only
+            </span>
+          </div>
 
-                <input
-                  id="name"
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  maxLength="100"
-                  className={inputClass}
-                  required
-                />
-              </div>
+          {loading ? (
+            <p className="py-8 text-center text-sm text-slate-500">
+              Loading profile...
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {details.map((item) => (
+                <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {item.label}
+                  </p>
 
-              <div>
-                <label htmlFor="email" className={labelClass}>
-                  Email Address
-                </label>
-
-                <input
-                  id="email"
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  maxLength="100"
-                  className={inputClass}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="cgpa" className={labelClass}>
-                    CGPA
-                  </label>
-
-                  <input
-                    id="cgpa"
-                    type="number"
-                    name="cgpa"
-                    min="0"
-                    max="10"
-                    step="0.01"
-                    value={formData.cgpa}
-                    onChange={handleChange}
-                    className={inputClass}
-                  />
+                  <p className="break-words text-sm font-semibold text-slate-900">
+                    {item.value}
+                  </p>
                 </div>
-
-                <div>
-                  <label htmlFor="branchId" className={labelClass}>
-                    Branch ID
-                  </label>
-
-                  <input
-                    id="branchId"
-                    type="number"
-                    name="branchId"
-                    min="1"
-                    value={formData.branchId}
-                    onChange={handleChange}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="resumePath" className={labelClass}>
-                  Resume Path
-                </label>
-
-                <input
-                  id="resumePath"
-                  type="text"
-                  name="resumePath"
-                  placeholder="Example: resumes/student.pdf"
-                  value={formData.resumePath}
-                  onChange={handleChange}
-                  className={inputClass}
-                />
-
-                <p className="mt-2 text-xs leading-5 text-slate-500">
-                  Enter the resume file path stored by your application.
-                  This field does not upload a file.
-                </p>
-              </div>
+              ))}
             </div>
+          )}
 
-            <button
-              type="submit"
-              className="mt-7 w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-400 sm:w-auto"
-              disabled={saving}
-            >
-              {saving ? 'Saving Changes...' : 'Save Profile'}
-            </button>
+          <div className="mt-8 rounded-xl border border-blue-100 bg-blue-50 p-5">
+            <h3 className="font-semibold text-blue-900">
+              Need to correct your details?
+            </h3>
 
-            {message && (
-              <p
-                className="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
-                role="status"
-              >
-                {message}
-              </p>
+            <p className="mt-2 text-sm leading-6 text-blue-800">
+              Your personal and academic information is maintained by your College Admin.
+              Please contact your placement office if any information is incorrect.
+            </p>
+          </div>
+
+          {/* Editable Resume Section */}
+          <div className="mt-6 rounded-xl border border-slate-200 p-5">
+            <h3 className="text-lg font-bold text-slate-900">
+              My Resume
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-600">
+              Upload or replace your resume. Accepted formats: PDF, DOC, DOCX.
+              Maximum size: 5 MB.
+            </p>
+
+            {profile.resumePath && (
+              <div className="mt-4 rounded-lg bg-green-50 p-4">
+                <p className="text-sm font-semibold text-green-800">
+                  ✓ Resume uploaded
+                </p>
+
+                <a
+                  href={`${API_BASE_URL}/students/${student.studentId}/resume`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-sm font-semibold text-blue-700 underline"
+                >
+                  Download current resume
+                </a>
+              </div>
             )}
 
-            {error && (
-              <p
-                className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                role="alert"
+            <form onSubmit={handleUpload} className="mt-5 space-y-4">
+              <input
+                id="resumeFile"
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={handleFileChange}
+                className="block w-full rounded-lg border border-slate-300 p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100"
+              />
+
+              {selectedFile && (
+                <p className="text-sm text-slate-600">
+                  Selected file: {selectedFile.name}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={!selectedFile || uploading}
+                className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {error}
-              </p>
-            )}
-          </form>
+                {uploading
+                  ? 'Uploading...'
+                  : profile.resumePath
+                    ? 'Replace Resume'
+                    : 'Upload Resume'}
+              </button>
+            </form>
+          </div>
+
         </div>
       </div>
     </div>

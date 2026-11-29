@@ -18,4 +18,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Intege
     boolean existsByStudentIdAndJobId(Integer studentId, Integer jobId);
 
     boolean existsByStudentId(Integer studentId);
+
+    List<Application> findByJobIdIn(List<Integer> jobIds);
 }

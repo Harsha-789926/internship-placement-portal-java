@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 
 const API_BASE_URL = 'http://localhost:8080/api'
@@ -7,8 +6,10 @@ function MySkills({ student, onBack }) {
   const [availableSkills, setAvailableSkills] = useState([])
   const [mySkills, setMySkills] = useState([])
   const [selectedSkill, setSelectedSkill] = useState('')
+  const [customSkillName, setCustomSkillName] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [savingCustom, setSavingCustom] = useState(false)
   const [deletingSkillId, setDeletingSkillId] = useState(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -42,6 +43,7 @@ function MySkills({ student, onBack }) {
     fetchSkills()
   }, [student.studentId])
 
+  // Add a predefined skill
   const handleAddSkill = async (event) => {
     event.preventDefault()
 
@@ -84,22 +86,78 @@ function MySkills({ student, onBack }) {
     }
   }
 
-  const handleRemoveSkill = async (skillId) => {
-    const confirmed = window.confirm(
-      'Are you sure you want to remove this skill?'
-    )
+  // Add a student-specific custom skill
+  const handleAddCustomSkill = async (event) => {
+    event.preventDefault()
 
-    if (!confirmed) return
+    const cleanSkillName = customSkillName.trim()
 
-    setDeletingSkillId(skillId)
+    if (!cleanSkillName) {
+      setMessage('Please enter a skill name.')
+      return
+    }
+
+    setSavingCustom(true)
     setMessage('')
     setError('')
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/student-skills/student/${student.studentId}/skill/${skillId}`,
-        { method: 'DELETE' }
+        `${API_BASE_URL}/student-skills/custom`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            studentId: student.studentId,
+            skillName: cleanSkillName
+          })
+        }
       )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || 'Unable to add custom skill.'
+        )
+      }
+
+      setMessage('Your custom skill was added successfully!')
+      setCustomSkillName('')
+      await fetchSkills()
+    } catch (err) {
+      setMessage(err.message)
+    } finally {
+      setSavingCustom(false)
+    }
+  }
+
+  // Remove a predefined or custom skill
+  const handleRemoveSkill = async (skill) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to remove ${skill.skillName}?`
+    )
+
+    if (!confirmed) return
+
+    const identifier = skill.custom
+      ? skill.customSkillId
+      : skill.skillId
+
+    setDeletingSkillId(identifier)
+    setMessage('')
+    setError('')
+
+    try {
+      const url = skill.custom
+        ? `${API_BASE_URL}/student-skills/student/${student.studentId}/custom/${skill.customSkillId}`
+        : `${API_BASE_URL}/student-skills/student/${student.studentId}/skill/${skill.skillId}`
+
+      const response = await fetch(url, {
+        method: 'DELETE'
+      })
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}))
@@ -117,7 +175,9 @@ function MySkills({ student, onBack }) {
     }
   }
 
-  const mySkillIds = mySkills.map((skill) => skill.skillId)
+  const mySkillIds = mySkills
+    .filter((skill) => !skill.custom)
+    .map((skill) => skill.skillId)
 
   const skillsToAdd = availableSkills.filter(
     (skill) => !mySkillIds.includes(skill.skillId)
@@ -181,13 +241,14 @@ function MySkills({ student, onBack }) {
           </div>
         )}
 
-        <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        {/* Add predefined skill */}
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <h2 className="mb-2 text-xl font-bold text-slate-900">
-            Add a New Skill
+            Add an Available Skill
           </h2>
 
           <p className="mb-5 text-sm text-slate-500">
-            Select a technical skill to add it to your profile.
+            Select a skill from CareerBridge's predefined skill list.
           </p>
 
           <form
@@ -220,11 +281,47 @@ function MySkills({ student, onBack }) {
 
           {skillsToAdd.length === 0 && !loading && (
             <p className="mt-4 text-sm text-green-700">
-              You have already added all available skills.
+              You have already added all available predefined skills.
             </p>
           )}
         </div>
 
+        {/* Add custom student-specific skill */}
+        <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="mb-2 text-xl font-bold text-slate-900">
+            Add Your Own Skill
+          </h2>
+
+          <p className="mb-5 text-sm text-slate-500">
+            Can't find a skill in the dropdown? Add your own. It will appear
+            only in your profile, not in other students' profiles.
+          </p>
+
+          <form
+            onSubmit={handleAddCustomSkill}
+            className="flex flex-col gap-4 sm:flex-row"
+          >
+            <input
+              type="text"
+              value={customSkillName}
+              onChange={(event) => setCustomSkillName(event.target.value)}
+              placeholder="Example: Spring Boot, Figma, Power BI"
+              maxLength={100}
+              required
+              className={inputClass}
+            />
+
+            <button
+              type="submit"
+              disabled={savingCustom}
+              className="shrink-0 rounded-lg bg-indigo-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+            >
+              {savingCustom ? 'Adding...' : 'Add Custom Skill'}
+            </button>
+          </form>
+        </div>
+
+        {/* Display student skills */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="mb-6 flex items-center justify-between gap-3">
             <h2 className="text-xl font-bold text-slate-900">
@@ -245,39 +342,54 @@ function MySkills({ student, onBack }) {
           {!loading && !error && mySkills.length === 0 && (
             <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
               <p className="text-sm text-slate-600">
-                No skills added yet. Select a skill above to get started.
+                No skills added yet. Select or create a skill above to get
+                started.
               </p>
             </div>
           )}
 
           {!loading && mySkills.length > 0 && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {mySkills.map((skill) => (
-                <div
-                  key={skill.skillId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-blue-200"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-lg">
-                      ⚡
-                    </span>
+              {mySkills.map((skill) => {
+                const identifier = skill.custom
+                  ? skill.customSkillId
+                  : skill.skillId
 
-                    <strong className="truncate text-sm font-semibold text-slate-800">
-                      {skill.skillName}
-                    </strong>
-                  </div>
-
-                  <button
-                    onClick={() => handleRemoveSkill(skill.skillId)}
-                    disabled={deletingSkillId === skill.skillId}
-                    className="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                return (
+                  <div
+                    key={`${skill.custom ? 'custom' : 'predefined'}-${identifier}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-blue-200"
                   >
-                    {deletingSkillId === skill.skillId
-                      ? 'Removing...'
-                      : 'Remove'}
-                  </button>
-                </div>
-              ))}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-lg">
+                        ⚡
+                      </span>
+
+                      <div className="min-w-0">
+                        <strong className="block truncate text-sm font-semibold text-slate-800">
+                          {skill.skillName}
+                        </strong>
+
+                        {skill.custom && (
+                          <span className="text-xs text-indigo-600">
+                            Personal skill
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => handleRemoveSkill(skill)}
+                      disabled={deletingSkillId === identifier}
+                      className="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {deletingSkillId === identifier
+                        ? 'Removing...'
+                        : 'Remove'}
+                    </button>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>

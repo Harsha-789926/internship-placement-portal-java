@@ -34,6 +34,9 @@ public class Job {
     @Column(name = "deadline", nullable = false)
     private LocalDate deadline;
 
+    @Column(name = "aptitude_category", length = 100)
+    private String aptitudeCategory;
+
     public Job() {
     }
 
@@ -99,5 +102,13 @@ public class Job {
 
     public void setDeadline(LocalDate deadline) {
         this.deadline = deadline;
+    }
+
+    public String getAptitudeCategory() {
+        return aptitudeCategory;
+    }
+
+    public void setAptitudeCategory(String aptitudeCategory) {
+        this.aptitudeCategory = aptitudeCategory;
     }
 }

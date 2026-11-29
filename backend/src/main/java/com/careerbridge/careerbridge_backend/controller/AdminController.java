@@ -9,9 +9,13 @@ import org.springframework.web.bind.annotation.*;
 
 import com.careerbridge.careerbridge_backend.dto.AdminLoginRequest;
 import com.careerbridge.careerbridge_backend.dto.AdminLoginResponse;
+import com.careerbridge.careerbridge_backend.dto.AdminStudentCreateRequest;
+import com.careerbridge.careerbridge_backend.dto.AdminStudentUpdateRequest;
+import com.careerbridge.careerbridge_backend.dto.ApplicationResponse;
 import com.careerbridge.careerbridge_backend.dto.CompanyResponse;
 import com.careerbridge.careerbridge_backend.dto.StudentResponse;
-import com.careerbridge.careerbridge_backend.dto.ApplicationResponse;
+
+import com.careerbridge.careerbridge_backend.entity.Branch;
 
 import com.careerbridge.careerbridge_backend.service.AdminService;
 
@@ -25,6 +29,12 @@ public class AdminController {
 
     public AdminController(AdminService adminService) {
         this.adminService = adminService;
+    }
+
+    // Get all available branches
+    @GetMapping("/branches")
+    public ResponseEntity<List<Branch>> getAllBranches() {
+        return ResponseEntity.ok(adminService.getAllBranches());
     }
 
     // Admin Login
@@ -42,6 +52,13 @@ public class AdminController {
     public ResponseEntity<List<CompanyResponse>> getAllCompanies() {
 
         return ResponseEntity.ok(adminService.getAllCompanies());
+    }
+
+    // View Pending Recruiter Requests
+    @GetMapping("/companies/pending")
+    public ResponseEntity<List<CompanyResponse>> getPendingCompanies() {
+
+        return ResponseEntity.ok(adminService.getPendingCompanies());
     }
 
     // Verify Company
@@ -65,6 +82,27 @@ public class AdminController {
     public ResponseEntity<List<StudentResponse>> getAllStudents() {
 
         return ResponseEntity.ok(adminService.getAllStudents());
+    }
+
+    // Create Student Account
+    @PostMapping("/students/create")
+    public ResponseEntity<StudentResponse> createStudent(
+            @Valid @RequestBody AdminStudentCreateRequest request) {
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(adminService.createStudent(request));
+    }
+
+    // Update Student Details
+    @PutMapping("/students/{studentId}")
+    public ResponseEntity<StudentResponse> updateStudent(
+            @PathVariable Integer studentId,
+            @Valid @RequestBody AdminStudentUpdateRequest request) {
+
+        return ResponseEntity.ok(
+                adminService.updateStudent(studentId, request)
+        );
     }
 
     // Delete Student

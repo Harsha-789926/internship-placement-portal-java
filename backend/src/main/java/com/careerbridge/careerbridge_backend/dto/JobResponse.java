@@ -14,6 +14,7 @@ public class JobResponse {
     private String location;
     private BigDecimal minimumCgpa;
     private LocalDate deadline;
+    private String aptitudeCategory;
 
     public JobResponse() {
     }
@@ -80,5 +81,13 @@ public class JobResponse {
 
     public void setDeadline(LocalDate deadline) {
         this.deadline = deadline;
+    }
+
+    public String getAptitudeCategory() {
+        return aptitudeCategory;
+    }
+
+    public void setAptitudeCategory(String aptitudeCategory) {
+        this.aptitudeCategory = aptitudeCategory;
     }
 }

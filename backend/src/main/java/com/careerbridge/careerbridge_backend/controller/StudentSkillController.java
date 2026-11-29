@@ -1,8 +1,9 @@
-
 package com.careerbridge.careerbridge_backend.controller;
 
 import com.careerbridge.careerbridge_backend.dto.StudentSkillRequest;
 import com.careerbridge.careerbridge_backend.dto.StudentSkillResponse;
+import com.careerbridge.careerbridge_backend.dto.StudentCustomSkillRequest;
+
 import com.careerbridge.careerbridge_backend.entity.Skill;
 import com.careerbridge.careerbridge_backend.service.StudentSkillService;
 
@@ -20,17 +21,21 @@ public class StudentSkillController {
 
     private final StudentSkillService studentSkillService;
 
-    public StudentSkillController(StudentSkillService studentSkillService) {
+    public StudentSkillController(
+            StudentSkillService studentSkillService) {
+
         this.studentSkillService = studentSkillService;
     }
 
-    // View all available skills
+    // View predefined skills available to all students
     @GetMapping("/available")
     public ResponseEntity<List<Skill>> getAllSkills() {
-        return ResponseEntity.ok(studentSkillService.getAllSkills());
+
+        return ResponseEntity.ok(
+                studentSkillService.getAllSkills());
     }
 
-    // View skills of a student
+    // View all skills belonging to a particular student
     @GetMapping("/student/{studentId}")
     public ResponseEntity<List<StudentSkillResponse>> getStudentSkills(
             @PathVariable Integer studentId) {
@@ -39,7 +44,7 @@ public class StudentSkillController {
                 studentSkillService.getStudentSkills(studentId));
     }
 
-    // Add skill to student profile
+    // Add an existing predefined skill
     @PostMapping
     public ResponseEntity<StudentSkillResponse> addStudentSkill(
             @Valid @RequestBody StudentSkillRequest request) {
@@ -48,7 +53,16 @@ public class StudentSkillController {
                 .body(studentSkillService.addStudentSkill(request));
     }
 
-    // Remove skill from student profile
+    // Add a custom skill for one student only
+    @PostMapping("/custom")
+    public ResponseEntity<StudentSkillResponse> addCustomSkill(
+            @Valid @RequestBody StudentCustomSkillRequest request) {
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(studentSkillService.addCustomSkill(request));
+    }
+
+    // Remove a predefined skill
     @DeleteMapping("/student/{studentId}/skill/{skillId}")
     public ResponseEntity<String> removeStudentSkill(
             @PathVariable Integer studentId,
@@ -56,6 +70,20 @@ public class StudentSkillController {
 
         studentSkillService.removeStudentSkill(studentId, skillId);
 
-        return ResponseEntity.ok("Student skill removed successfully");
+        return ResponseEntity.ok(
+                "Student skill removed successfully");
+    }
+
+    // Remove a custom skill belonging to one student
+    @DeleteMapping("/student/{studentId}/custom/{customSkillId}")
+    public ResponseEntity<String> removeCustomSkill(
+            @PathVariable Integer studentId,
+            @PathVariable Integer customSkillId) {
+
+        studentSkillService.removeCustomSkill(
+                studentId, customSkillId);
+
+        return ResponseEntity.ok(
+                "Custom skill removed successfully");
     }
 }

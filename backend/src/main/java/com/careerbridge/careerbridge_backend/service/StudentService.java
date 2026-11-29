@@ -1,9 +1,7 @@
 
 package com.careerbridge.careerbridge_backend.service;
 
-
 import com.careerbridge.careerbridge_backend.dto.StudentResponse;
-import com.careerbridge.careerbridge_backend.dto.StudentUpdateRequest;
 import com.careerbridge.careerbridge_backend.dto.StudentLoginRequest;
 import com.careerbridge.careerbridge_backend.dto.StudentRegistrationRequest;
 import com.careerbridge.careerbridge_backend.entity.Student;
@@ -39,13 +37,15 @@ public class StudentService {
 
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() ->
-                        new RuntimeException("Student not found with ID: " + studentId));
+                        new RuntimeException(
+                                "Student not found with ID: " + studentId));
 
         return convertToResponse(student);
     }
 
     // Register new student
-    public StudentResponse registerStudent(StudentRegistrationRequest request) {
+    public StudentResponse registerStudent(
+            StudentRegistrationRequest request) {
 
         if (studentRepository.existsById(request.getStudentId())) {
             throw new RuntimeException("Student ID already exists");
@@ -79,7 +79,6 @@ public class StudentService {
                 .orElseThrow(() ->
                         new RuntimeException("Invalid email or password"));
 
-        // Compare entered password with BCrypt hash
         if (!passwordEncoder.matches(
                 request.getPassword(), student.getPassword())) {
 
@@ -88,7 +87,6 @@ public class StudentService {
 
         return convertToResponse(student);
     }
-
 
     // Convert Student entity into StudentResponse
     private StudentResponse convertToResponse(Student student) {
@@ -103,32 +101,6 @@ public class StudentService {
         );
     }
 
-    // Update student profile
-    public StudentResponse updateStudentProfile(
-            Integer studentId,
-            StudentUpdateRequest request) {
-
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() ->
-                        new RuntimeException("Student not found"));
-
-        if (studentRepository.existsByEmailAndStudentIdNot(
-                request.getEmail(), studentId)) {
-
-            throw new RuntimeException("Email already registered by another student");
-        }
-
-        student.setName(request.getName());
-        student.setEmail(request.getEmail());
-        student.setCgpa(request.getCgpa());
-        student.setBranchId(request.getBranchId());
-        student.setResumePath(request.getResumePath());
-
-        Student updatedStudent = studentRepository.save(student);
-
-        return convertToResponse(updatedStudent);
-    }
-
     // Delete student
     public void deleteStudent(Integer studentId) {
 
@@ -138,6 +110,4 @@ public class StudentService {
 
         studentRepository.delete(student);
     }
-
-
 }
