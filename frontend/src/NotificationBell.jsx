@@ -14,7 +14,11 @@ function formatNotificationDate(value) {
   });
 }
 
-export default function NotificationBell({ studentId }) {
+export default function NotificationBell({ studentId, role, recipientId }) {
+  // Keep compatibility with the existing StudentDashboard prop.
+  const notificationRole = String(role || "STUDENT").toUpperCase();
+  const notificationRecipientId = recipientId ?? studentId;
+  const endpoint = `${API_BASE}/notifications/${notificationRole}/${notificationRecipientId}`;
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -22,15 +26,15 @@ export default function NotificationBell({ studentId }) {
   const [error, setError] = useState("");
 
   const loadNotifications = useCallback(async () => {
-    if (!studentId) return;
+    if (!notificationRecipientId) return;
 
     try {
       setLoading(true);
       setError("");
 
       const [listResponse, countResponse] = await Promise.all([
-        fetch(`${API_BASE}/notifications/student/${studentId}`),
-        fetch(`${API_BASE}/notifications/student/${studentId}/unread-count`),
+        fetch(endpoint),
+        fetch(`${endpoint}/unread-count`),
       ]);
 
       if (!listResponse.ok || !countResponse.ok) {
@@ -49,7 +53,7 @@ export default function NotificationBell({ studentId }) {
     } finally {
       setLoading(false);
     }
-  }, [studentId]);
+  }, [endpoint, notificationRecipientId]);
 
   useEffect(() => {
     loadNotifications();
@@ -60,7 +64,7 @@ export default function NotificationBell({ studentId }) {
   const markAsRead = async (notificationId) => {
     try {
       const response = await fetch(
-        `${API_BASE}/notifications/student/${studentId}/${notificationId}/read`,
+        `${endpoint}/${notificationId}/read`,
         { method: "PUT" }
       );
       if (!response.ok) throw new Error("Unable to update notification.");
@@ -73,7 +77,7 @@ export default function NotificationBell({ studentId }) {
   const markAllAsRead = async () => {
     try {
       const response = await fetch(
-        `${API_BASE}/notifications/student/${studentId}/read-all`,
+        `${endpoint}/read-all`,
         { method: "PUT" }
       );
       if (!response.ok) throw new Error("Unable to update notifications.");

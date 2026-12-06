@@ -36,6 +36,7 @@ public class AdminService {
     private final StudentRepository studentRepository;
     private final ApplicationRepository applicationRepository;
     private final BranchRepository branchRepository;
+    private final NotificationService notificationService;
 
     private final BCryptPasswordEncoder passwordEncoder =
             new BCryptPasswordEncoder();
@@ -45,13 +46,15 @@ public class AdminService {
             CompanyRepository companyRepository,
             StudentRepository studentRepository,
             ApplicationRepository applicationRepository,
-            BranchRepository branchRepository) {
+            BranchRepository branchRepository,
+            NotificationService notificationService) {
 
         this.adminRepository = adminRepository;
         this.companyRepository = companyRepository;
         this.studentRepository = studentRepository;
         this.applicationRepository = applicationRepository;
         this.branchRepository = branchRepository;
+        this.notificationService = notificationService;
     }
 
     // Get all branches
@@ -166,8 +169,16 @@ public class AdminService {
 
         company.setVerificationStatus("Verified");
 
-        return convertToCompanyResponse(
-                companyRepository.save(company));
+        Company savedCompany = companyRepository.save(company);
+        notificationService.createRecruiterNotification(
+                savedCompany.getCompanyId(),
+                "Company verification approved",
+                "Your company account has been verified. You can now access recruiter features.",
+                "COMPANY_VERIFICATION",
+                savedCompany.getCompanyId()
+        );
+
+        return convertToCompanyResponse(savedCompany);
     }
 
     // Reject Company
@@ -179,8 +190,16 @@ public class AdminService {
 
         company.setVerificationStatus("Rejected");
 
-        return convertToCompanyResponse(
-                companyRepository.save(company));
+        Company savedCompany = companyRepository.save(company);
+        notificationService.createRecruiterNotification(
+                savedCompany.getCompanyId(),
+                "Company verification update",
+                "Your company registration was not approved. Please contact the placement administration for details.",
+                "COMPANY_VERIFICATION",
+                savedCompany.getCompanyId()
+        );
+
+        return convertToCompanyResponse(savedCompany);
     }
 
     // Convert Company Entity into Response DTO

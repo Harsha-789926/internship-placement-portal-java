@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell";
+import CareerBridgeChatbot from "./CareerBridgeChatbot";
 
 const API_BASE = "http://localhost:8080/api";
 
@@ -1196,6 +1197,8 @@ function StudentDashboard({
           </p>
         </footer>
       </main>
+
+      <CareerBridgeChatbot student={profile || student} />
     </div>
   );
 }

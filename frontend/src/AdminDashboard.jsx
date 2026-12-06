@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import NotificationBell from "./NotificationBell";
 
 const API_BASE = "http://localhost:8080/api";
 
@@ -191,6 +192,10 @@ function AdminDashboard({
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell
+              role="ADMIN"
+              recipientId={admin?.adminId}
+            />
             <span className="hidden text-right sm:block">
               <span className="block text-sm font-bold">
                 {admin?.name || "Administrator"}

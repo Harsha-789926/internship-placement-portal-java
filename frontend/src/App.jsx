@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { studentLogin, companyLogin, adminLogin } from './services/api'
+import { studentLogin, companyLogin, adminLogin, companyRegister } from './services/api'
 
 import StudentDashboard from './StudentDashboard'
 import InterviewDetails from './InterviewDetails'
@@ -23,6 +23,9 @@ import AdminStudents from './AdminStudents'
 import PostJob from './PostJob'
 import ManageJobs from './ManageJobs'
 import RecruiterApplications from './RecruiterApplications'
+import RecruiterAptitudeTests from './RecruiterAptitudeTests'
+import RecruiterAssessmentResults from './RecruiterAssessmentResults'
+import RecruiterInterviewDetails from './RecruiterInterviewDetails'
 
 /* ---------- Static content ---------- */
 
@@ -152,6 +155,17 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [loginMessage, setLoginMessage] = useState('')
   const [loginError, setLoginError] = useState(false)
+  const [registrationData, setRegistrationData] = useState({
+    companyId: '',
+    companyName: '',
+    email: '',
+    password: '',
+    contactNo: '',
+    location: ''
+  })
+  const [registrationMessage, setRegistrationMessage] = useState('')
+  const [registrationError, setRegistrationError] = useState(false)
+  const [registrationLoading, setRegistrationLoading] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
   const [showBrowseJobs, setShowBrowseJobs] = useState(false)
@@ -166,6 +180,7 @@ function App() {
   const [showStudentAptitudeResults, setShowStudentAptitudeResults] = useState(false)
 
   const [recruiterPage, setRecruiterPage] = useState('dashboard')
+  const [selectedRecruiterApplicationId, setSelectedRecruiterApplicationId] = useState(null)
   const [adminPage, setAdminPage] = useState('dashboard')
 
   // Restore the correct screen for browser Back and Forward.
@@ -183,6 +198,7 @@ function App() {
     setShowStudentInterviews(false)
     setShowStudentAptitudeResults(false)
     setRecruiterPage('dashboard')
+    setSelectedRecruiterApplicationId(null)
     setAdminPage('dashboard')
     setMenuOpen(false)
 
@@ -220,7 +236,8 @@ function App() {
     }
 
     if (path === '/register') {
-      navigate('/roles', { replace: true })
+      setPage('register')
+      setRole('Recruiter')
       return
     }
 
@@ -291,6 +308,18 @@ function App() {
         setRecruiterPage('manageJobs')
       } else if (path === '/recruiter/applications') {
         setRecruiterPage('applications')
+      } else if (path === '/recruiter/aptitude-tests') {
+        setRecruiterPage('aptitudeTests')
+      } else if (path === '/recruiter/assessment-results') {
+        setRecruiterPage('assessmentResults')
+      } else if (path.startsWith('/recruiter/interviews/')) {
+        const applicationId = path.split('/')[3]
+        if (!applicationId || !/^\d+$/.test(applicationId)) {
+          navigate('/recruiter', { replace: true })
+          return
+        }
+        setSelectedRecruiterApplicationId(applicationId)
+        setRecruiterPage('interviewDetails')
       }
 
       return
@@ -377,6 +406,41 @@ function App() {
     }
   }
 
+  // Company registration
+  const handleCompanyRegister = async (event) => {
+    event.preventDefault()
+    setRegistrationMessage('')
+    setRegistrationError(false)
+    setRegistrationLoading(true)
+
+    try {
+      const payload = {
+        ...registrationData,
+        companyId: Number(registrationData.companyId),
+        companyName: registrationData.companyName.trim(),
+        email: registrationData.email.trim()
+      }
+
+      await companyRegister(payload)
+      setRegistrationMessage(
+        'Registration submitted successfully. Your account is pending admin verification. You can sign in after it is approved.'
+      )
+      setRegistrationData({
+        companyId: '',
+        companyName: '',
+        email: '',
+        password: '',
+        contactNo: '',
+        location: ''
+      })
+    } catch (error) {
+      setRegistrationError(true)
+      setRegistrationMessage(error.message || 'Company registration failed. Please try again.')
+    } finally {
+      setRegistrationLoading(false)
+    }
+  }
+
   // Logout
   const handleLogout = () => {
     setStudentData(null)
@@ -403,6 +467,7 @@ function App() {
     setShowMyCareerInterests(false)
 
     setRecruiterPage('dashboard')
+    setSelectedRecruiterApplicationId(null)
     setAdminPage('dashboard')
 
     goToPage('/', { loggedOut: true })
@@ -464,6 +529,34 @@ function App() {
       )
     }
 
+    if (recruiterPage === 'aptitudeTests') {
+      return (
+        <RecruiterAptitudeTests
+          company={recruiterData}
+          onBack={() => goToPage('/recruiter')}
+        />
+      )
+    }
+
+    if (recruiterPage === 'assessmentResults') {
+      return (
+        <RecruiterAssessmentResults
+          company={recruiterData}
+          onBack={() => goToPage('/recruiter')}
+        />
+      )
+    }
+
+    if (recruiterPage === 'interviewDetails' && selectedRecruiterApplicationId) {
+      return (
+        <RecruiterInterviewDetails
+          applicationId={selectedRecruiterApplicationId}
+          company={recruiterData}
+          onBack={() => goToPage('/recruiter')}
+        />
+      )
+    }
+
     return (
       <RecruiterDashboard
         company={recruiterData}
@@ -471,6 +564,11 @@ function App() {
         onPostJob={() => goToPage('/recruiter/post-job')}
         onManageJobs={() => goToPage('/recruiter/manage-jobs')}
         onViewApplications={() => goToPage('/recruiter/applications')}
+        onAptitudeTests={() => goToPage('/recruiter/aptitude-tests')}
+        onAssessmentResults={() => goToPage('/recruiter/assessment-results')}
+        onManageInterview={(applicationId) =>
+          goToPage(`/recruiter/interviews/${applicationId}`)
+        }
       />
     )
   }
@@ -906,6 +1004,115 @@ function App() {
         </section>
       )}
 
+      {/* Recruiter company registration */}
+      {page === 'register' && (
+        <section className="flex min-h-screen w-full flex-col lg:flex-row">
+          <div className="relative hidden w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-violet-950 via-violet-800 to-fuchsia-700 p-8 text-white sm:flex lg:min-h-screen lg:w-1/2 lg:p-14">
+            <button
+              onClick={() => goToPage('/')}
+              type="button"
+              className="relative w-fit text-xl font-bold"
+            >
+              CareerBridge
+            </button>
+            <div className="relative my-12">
+              <span className="text-xs font-bold tracking-[0.2em] text-violet-200">
+                GROW WITH CAREERBRIDGE
+              </span>
+              <h1 className="mt-5 text-4xl font-extrabold leading-tight md:text-5xl">
+                Connect your company with future talent.
+              </h1>
+              <p className="mt-6 max-w-lg leading-8 text-violet-100">
+                Register your company to post opportunities and connect with students.
+                Your registration will be reviewed by the placement administrator.
+              </p>
+            </div>
+            <p className="relative text-xs text-violet-200">
+              © 2026 CareerBridge. All rights reserved.
+            </p>
+          </div>
+
+          <div className="flex w-full flex-1 items-center justify-center bg-slate-50 px-6 py-10 lg:min-h-screen lg:w-1/2">
+            <div className="w-full max-w-lg">
+              <button
+                type="button"
+                onClick={() => openLogin('Recruiter')}
+                className="mb-6 text-sm font-semibold text-slate-500 hover:text-violet-700"
+              >
+                ← Back to recruiter sign in
+              </button>
+
+              <div className="mb-6">
+                <span className="inline-flex rounded-full bg-violet-50 px-3 py-1 text-xs font-bold tracking-widest text-violet-700">
+                  RECRUITER PORTAL
+                </span>
+                <h2 className="mt-4 text-3xl font-extrabold text-slate-900">
+                  Register your company
+                </h2>
+                <p className="mt-2 text-sm text-slate-500">
+                  Submit your company details for admin verification.
+                </p>
+              </div>
+
+              <form onSubmit={handleCompanyRegister} className="space-y-4">
+                {[
+                  ['companyId', 'Company ID', 'number', 'Enter your company ID'],
+                  ['companyName', 'Company name', 'text', 'Enter company name'],
+                  ['email', 'Email address', 'email', 'you@company.com'],
+                  ['password', 'Password', 'password', 'At least 8 characters'],
+                  ['contactNo', 'Contact number', 'tel', 'Enter contact number'],
+                  ['location', 'Company location', 'text', 'City, state']
+                ].map(([field, label, type, placeholder]) => (
+                  <div key={field}>
+                    <label htmlFor={`company-${field}`} className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      {label}
+                    </label>
+                    <input
+                      id={`company-${field}`}
+                      type={type}
+                      placeholder={placeholder}
+                      value={registrationData[field]}
+                      onChange={(event) =>
+                        setRegistrationData((current) => ({
+                          ...current,
+                          [field]: event.target.value
+                        }))
+                      }
+                      required={['companyId', 'companyName', 'email', 'password'].includes(field)}
+                      min={field === 'companyId' ? '1' : undefined}
+                      minLength={field === 'password' ? 8 : undefined}
+                      maxLength={field === 'companyName' || field === 'email' ? 100 : undefined}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    />
+                  </div>
+                ))}
+
+                {registrationMessage && (
+                  <p
+                    role={registrationError ? 'alert' : 'status'}
+                    className={`rounded-lg border p-3 text-sm font-medium ${
+                      registrationError
+                        ? 'border-red-200 bg-red-50 text-red-700'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
+                    {registrationMessage}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={registrationLoading}
+                  className="flex w-full items-center justify-center rounded-lg bg-violet-600 px-5 py-3.5 font-bold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {registrationLoading ? 'Submitting...' : 'Submit company registration'}
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Login */}
       {page === 'login' && (
         <section className="flex min-h-screen w-full flex-col lg:flex-row">
@@ -1057,6 +1264,23 @@ function App() {
                   {!loading && <span aria-hidden="true">→</span>}
                 </button>
               </form>
+
+              {role === 'Recruiter' && (
+                <p className="mt-6 text-center text-sm text-slate-600">
+                  Don&apos;t have a recruiter account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegistrationMessage('')
+                      setRegistrationError(false)
+                      goToPage('/register')
+                    }}
+                    className="font-bold text-violet-700 hover:text-violet-900"
+                  >
+                    Register your company
+                  </button>
+                </p>
+              )}
 
               <p className="mt-10 text-center text-xs text-slate-400">
                 Your career journey, connected in one place.

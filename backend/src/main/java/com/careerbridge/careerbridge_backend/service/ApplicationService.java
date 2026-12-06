@@ -25,6 +25,7 @@ public class ApplicationService {
     private final JobSkillRepository jobSkillRepository;
     private final JobBranchRepository jobBranchRepository;
     private final AptitudeAssignmentService aptitudeAssignmentService;
+    private final NotificationService notificationService;
 
     public ApplicationService(
             ApplicationRepository applicationRepository,
@@ -34,7 +35,8 @@ public class ApplicationService {
             StudentSkillRepository studentSkillRepository,
             JobSkillRepository jobSkillRepository,
             JobBranchRepository jobBranchRepository,
-            AptitudeAssignmentService aptitudeAssignmentService) {
+            AptitudeAssignmentService aptitudeAssignmentService,
+            NotificationService notificationService) {
 
         this.applicationRepository = applicationRepository;
         this.studentRepository = studentRepository;
@@ -44,6 +46,7 @@ public class ApplicationService {
         this.jobSkillRepository = jobSkillRepository;
         this.jobBranchRepository = jobBranchRepository;
         this.aptitudeAssignmentService = aptitudeAssignmentService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -108,6 +111,15 @@ public class ApplicationService {
 
         // Automatically assign a published aptitude test, if one exists.
         aptitudeAssignmentService.assignTestToNewApplication(savedApplication);
+
+        // Notify the recruiter when a student successfully applies.
+        notificationService.createRecruiterNotification(
+                job.getCompanyId(),
+                "New job application",
+                student.getName() + " has applied for the job: " + job.getTitle(),
+                "APPLICATION",
+                savedApplication.getApplicationId()
+        );
 
         return convertToResponse(savedApplication);
     }
@@ -187,6 +199,16 @@ public class ApplicationService {
 
         Application updatedApplication =
                 applicationRepository.save(application);
+
+        // Notify the student when the recruiter updates the application status.
+        notificationService.createNotification(
+                application.getStudentId(),
+                "Application status updated",
+                "Your application for " + job.getTitle()
+                        + " has been marked as " + newStatus + ".",
+                "APPLICATION_STATUS",
+                application.getApplicationId()
+        );
 
         return convertToResponse(updatedApplication);
     }

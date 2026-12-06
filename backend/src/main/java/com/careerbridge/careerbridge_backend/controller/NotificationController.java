@@ -1,12 +1,9 @@
-
 package com.careerbridge.careerbridge_backend.controller;
 
 import com.careerbridge.careerbridge_backend.entity.Notification;
 import com.careerbridge.careerbridge_backend.service.NotificationService;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.Map;
 
@@ -21,60 +18,59 @@ public class NotificationController {
         this.notificationService = notificationService;
     }
 
-    // Get all notifications for a student
+    // Existing Student endpoints retained.
     @GetMapping("/student/{studentId}")
-    public ResponseEntity<List<Notification>> getNotifications(
-            @PathVariable Integer studentId) {
-
-        return ResponseEntity.ok(
-                notificationService.getNotificationsByStudent(studentId)
-        );
+    public ResponseEntity<List<Notification>> getStudentNotifications(@PathVariable Integer studentId) {
+        return ResponseEntity.ok(notificationService.getNotificationsByStudent(studentId));
     }
 
-    // Get unread notifications
     @GetMapping("/student/{studentId}/unread")
-    public ResponseEntity<List<Notification>> getUnreadNotifications(
-            @PathVariable Integer studentId) {
-
-        return ResponseEntity.ok(
-                notificationService.getUnreadNotifications(studentId)
-        );
+    public ResponseEntity<List<Notification>> getStudentUnread(@PathVariable Integer studentId) {
+        return ResponseEntity.ok(notificationService.getUnreadNotifications(studentId));
     }
 
-    // Get unread notification count
     @GetMapping("/student/{studentId}/unread-count")
-    public ResponseEntity<Map<String, Long>> getUnreadCount(
-            @PathVariable Integer studentId) {
-
-        long count =
-                notificationService.getUnreadNotificationCount(studentId);
-
-        return ResponseEntity.ok(
-                Map.of("unreadCount", count)
-        );
+    public ResponseEntity<Map<String, Long>> getStudentUnreadCount(@PathVariable Integer studentId) {
+        return ResponseEntity.ok(Map.of("unreadCount", notificationService.getUnreadNotificationCount(studentId)));
     }
 
-    // Mark one notification as read
     @PutMapping("/student/{studentId}/{notificationId}/read")
-    public ResponseEntity<Notification> markAsRead(
-            @PathVariable Integer studentId,
-            @PathVariable Integer notificationId) {
-
-        return ResponseEntity.ok(
-                notificationService.markAsRead(studentId, notificationId)
-        );
+    public ResponseEntity<Notification> markStudentRead(@PathVariable Integer studentId,
+                                                         @PathVariable Integer notificationId) {
+        return ResponseEntity.ok(notificationService.markAsRead("STUDENT", studentId, notificationId));
     }
 
-    // Mark all notifications as read
     @PutMapping("/student/{studentId}/read-all")
-    public ResponseEntity<Map<String, Integer>> markAllAsRead(
-            @PathVariable Integer studentId) {
+    public ResponseEntity<Map<String, Integer>> markStudentAllRead(@PathVariable Integer studentId) {
+        return ResponseEntity.ok(Map.of("updatedCount",
+                notificationService.markAllAsRead("STUDENT", studentId)));
+    }
 
-        int updatedCount =
-                notificationService.markAllAsRead(studentId);
+    // Shared Recruiter/Admin endpoints.
+    @GetMapping("/{role}/{recipientId}")
+    public ResponseEntity<List<Notification>> getRoleNotifications(
+            @PathVariable String role, @PathVariable Integer recipientId) {
+        return ResponseEntity.ok(notificationService.getNotifications(role, recipientId));
+    }
 
-        return ResponseEntity.ok(
-                Map.of("updatedCount", updatedCount)
-        );
+    @GetMapping("/{role}/{recipientId}/unread-count")
+    public ResponseEntity<Map<String, Long>> getRoleUnreadCount(
+            @PathVariable String role, @PathVariable Integer recipientId) {
+        return ResponseEntity.ok(Map.of("unreadCount",
+                notificationService.getUnreadCount(role, recipientId)));
+    }
+
+    @PutMapping("/{role}/{recipientId}/{notificationId}/read")
+    public ResponseEntity<Notification> markRoleRead(
+            @PathVariable String role, @PathVariable Integer recipientId,
+            @PathVariable Integer notificationId) {
+        return ResponseEntity.ok(notificationService.markAsRead(role, recipientId, notificationId));
+    }
+
+    @PutMapping("/{role}/{recipientId}/read-all")
+    public ResponseEntity<Map<String, Integer>> markRoleAllRead(
+            @PathVariable String role, @PathVariable Integer recipientId) {
+        return ResponseEntity.ok(Map.of("updatedCount",
+                notificationService.markAllAsRead(role, recipientId)));
     }
 }

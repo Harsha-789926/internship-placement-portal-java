@@ -14,9 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class CompanyService {
 
     private final CompanyRepository companyRepository;
+    private final NotificationService notificationService;
 
-    public CompanyService(CompanyRepository companyRepository) {
+    public CompanyService(
+            CompanyRepository companyRepository,
+            NotificationService notificationService) {
         this.companyRepository = companyRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -43,6 +47,15 @@ public class CompanyService {
         company.setVerificationStatus("Pending");
 
         Company savedCompany = companyRepository.save(company);
+
+        // Notify all admins when a new recruiter/company registration is submitted.
+        notificationService.notifyAllAdmins(
+                "New company registration",
+                savedCompany.getCompanyName()
+                        + " has registered and is waiting for verification.",
+                "COMPANY_REGISTRATION",
+                savedCompany.getCompanyId()
+        );
 
         return convertToResponse(savedCompany);
     }

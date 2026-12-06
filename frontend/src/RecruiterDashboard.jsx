@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import BulkInterviewTools from "./components/BulkInterviewTools";
+import NotificationBell from "./NotificationBell";
 import {
   getCompanyJobs,
   getApplicationsByJob,
@@ -14,6 +15,7 @@ function RecruiterDashboard({
   onManageJobs,
   onViewApplications,
   onAssessmentResults,
+  onAptitudeTests,
   onManageInterview
 }) {
   const [jobs, setJobs] = useState([]);
@@ -585,6 +587,7 @@ function RecruiterDashboard({
     { label: "Overview", icon: "▦", action: null, href: "#overview" },
     { label: "Job Postings", icon: "▣", action: onManageJobs },
     { label: "Applicants", icon: "♙", action: onViewApplications },
+    { label: "Aptitude Tests", icon: "▧", action: onAptitudeTests },
     { label: "Assessment Results", icon: "▤", action: onAssessmentResults },
     { label: "Interviews", icon: "▣", action: null, href: "#interviews" },
     { label: "Notifications", icon: "♧", action: null, href: "#notifications" }
@@ -712,10 +715,16 @@ function RecruiterDashboard({
               </div>
             </div>
 
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setProfileOpen(!profileOpen)}
+            <div className="flex shrink-0 items-center gap-3">
+              <NotificationBell
+                role="RECRUITER"
+                recipientId={company?.companyId}
+              />
+
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(!profileOpen)}
                 className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-slate-100 sm:px-3"
                 title="Company Profile"
                 aria-label="Open company profile"
@@ -812,7 +821,8 @@ function RecruiterDashboard({
                     </div>
                   </div>
                 </>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </header>
