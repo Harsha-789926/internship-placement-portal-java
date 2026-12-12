@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell";
 import CareerBridgeChatbot from "./CareerBridgeChatbot";
+import CareerHub from "./CareerHub";
 
 const API_BASE = "http://localhost:8080/api";
 
@@ -61,6 +62,7 @@ function StudentDashboard({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileCompletionOpen, setProfileCompletionOpen] = useState(false);
+  const [careerHubOpen, setCareerHubOpen] = useState(false);
 
   const studentId = student?.studentId;
 
@@ -365,6 +367,7 @@ function StudentDashboard({
     { label: "My Skills", icon: "✦", action: onMySkills },
     { label: "Projects", icon: "▣", action: onMyProjects },
     { label: "Career Interests", icon: "◎", action: onMyCareerInterests },
+    { label: "Career Hub", icon: "✧", action: () => setCareerHubOpen(true) },
   ];
 
   const handleNavigation = (action) => {
@@ -1197,6 +1200,10 @@ function StudentDashboard({
           </p>
         </footer>
       </main>
+
+      {careerHubOpen && (
+        <CareerHub student={profile || student} onClose={() => setCareerHubOpen(false)} />
+      )}
 
       <CareerBridgeChatbot student={profile || student} />
     </div>

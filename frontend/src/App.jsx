@@ -367,6 +367,9 @@ function App() {
 
     try {
       const cleanEmail = email.trim()
+      if (!/^[A-Za-z]/.test(cleanEmail)) {
+        throw new Error('Email address must start with a letter, not a number.')
+      }
 
       if (role === 'Student') {
         const data = await studentLogin(cleanEmail, password)
@@ -414,11 +417,16 @@ function App() {
     setRegistrationLoading(true)
 
     try {
+      const cleanCompanyEmail = registrationData.email.trim()
+      if (!/^[A-Za-z]/.test(cleanCompanyEmail)) {
+        throw new Error('Email address must start with a letter, not a number.')
+      }
+
       const payload = {
         ...registrationData,
         companyId: Number(registrationData.companyId),
         companyName: registrationData.companyName.trim(),
-        email: registrationData.email.trim()
+        email: cleanCompanyEmail
       }
 
       await companyRegister(payload)
@@ -1194,6 +1202,8 @@ function App() {
                   <input
                     id="login-email"
                     type="email"
+                    pattern="^[A-Za-z].*"
+                    title="Email address must start with a letter."
                     placeholder="you@example.com"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}

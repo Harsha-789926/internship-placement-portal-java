@@ -7,7 +7,7 @@ const API_BASE_URL = 'http://localhost:8080/api'
 // rejected because they are documentation placeholders, not student inboxes.
 function validateStudentEmail(value) {
   const email = value.trim().toLowerCase()
-  const emailPattern = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/
+  const emailPattern = /^[a-z][a-z0-9.!#$%&'*+/=?^_`{|}~-]*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/
   const reservedDomains = ['example.com', 'example.org', 'example.net', 'example.edu']
 
   if (!emailPattern.test(email) || email.includes('..')) {

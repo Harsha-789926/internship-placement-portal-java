@@ -41,7 +41,7 @@ function StudentRegistration({ onBack, onRegistrationSuccess }) {
     const payload = {
       studentId: Number(formData.studentId),
       name: formData.name.trim(),
-      email: formData.email.trim(),
+      email: cleanEmail,
       password: formData.password,
       cgpa,
       branchId: formData.branchId === '' ? null : Number(formData.branchId)
