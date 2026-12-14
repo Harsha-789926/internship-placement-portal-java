@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import StudentAptitudeTest from './StudentAptitudeTest'
 
-const API = 'http://https://careerbridge-backend-f2ea.onrender.com/api'
+const API = 'https://careerbridge-backend-f2ea.onrender.com/api'
 
 async function readResponse(response) {
   const text = await response.text()

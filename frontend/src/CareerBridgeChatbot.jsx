@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-const API_URL = "http://https://careerbridge-backend-f2ea.onrender.com/api/chatbot/message";
+const API_URL = "https://careerbridge-backend-f2ea.onrender.com/api/chatbot/message";
 
 function CareerBridgeChatbot({ student }) {
   const [open, setOpen] = useState(false);

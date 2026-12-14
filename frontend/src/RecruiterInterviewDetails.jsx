@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API_BASE = "http://https://careerbridge-backend-f2ea.onrender.com/api";
+const API_BASE = "https://careerbridge-backend-f2ea.onrender.com/api";
 
 function formatDateTime(value) {
   if (!value) return "Not available";

@@ -192,7 +192,7 @@ function RecruiterDashboard({
         jobs.map(async (job) => {
           const jobId = getJobId(job);
           const response = await fetch(
-            `http://https://careerbridge-backend-f2ea.onrender.com/api/interviews/job/${jobId}`
+            `https://careerbridge-backend-f2ea.onrender.com/api/interviews/job/${jobId}`
           );
 
           if (!response.ok) {
@@ -220,7 +220,7 @@ function RecruiterDashboard({
       const nameEntries = await Promise.all(
         studentIds.map(async (studentId) => {
           try {
-            const response = await fetch(`http://https://careerbridge-backend-f2ea.onrender.com/api/students/${studentId}`);
+            const response = await fetch(`https://careerbridge-backend-f2ea.onrender.com/api/students/${studentId}`);
             if (!response.ok) return [studentId, `Student ${studentId}`];
             const student = await response.json();
             return [studentId, student.name || student.fullName || `Student ${studentId}`];
@@ -260,7 +260,7 @@ function RecruiterDashboard({
       setInterviewActionError("");
 
       const response = await fetch(
-        `http://https://careerbridge-backend-f2ea.onrender.com/api/interviews/${interviewId}/result`,
+        `https://careerbridge-backend-f2ea.onrender.com/api/interviews/${interviewId}/result`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -306,7 +306,7 @@ function RecruiterDashboard({
       setInterviewActionError("");
 
       const response = await fetch(
-        `http://https://careerbridge-backend-f2ea.onrender.com/api/interviews/${interviewId}/cancel`,
+        `https://careerbridge-backend-f2ea.onrender.com/api/interviews/${interviewId}/cancel`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },

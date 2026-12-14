@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 
-const API_BASE_URL = 'http://https://careerbridge-backend-f2ea.onrender.com/api'
+const API_BASE_URL = 'https://careerbridge-backend-f2ea.onrender.com/api'
 
 function StudentRegistration({ onBack, onRegistrationSuccess }) {
   const [formData, setFormData] = useState({

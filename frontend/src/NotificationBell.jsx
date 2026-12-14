@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-const API_BASE = "http://https://careerbridge-backend-f2ea.onrender.com/api";
+const API_BASE = "https://careerbridge-backend-f2ea.onrender.com/api";
 
 function formatNotificationDate(value) {
   if (!value) return "";

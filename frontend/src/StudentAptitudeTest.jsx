@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 
-const API = 'http://https://careerbridge-backend-f2ea.onrender.com/api'
+const API = 'https://careerbridge-backend-f2ea.onrender.com/api'
 
 async function apiRequest(url, options = {}) {
   const response = await fetch(url, options)
