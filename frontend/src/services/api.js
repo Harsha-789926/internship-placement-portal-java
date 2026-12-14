@@ -1,5 +1,7 @@
 
-const API_BASE_URL = 'http://localhost:8080/api'
+
+const API_BASE_URL = 'https://careerbridge-backend-f2ea.onrender.com/api'
+
 
 // Common API response handler
 async function handleResponse(response, defaultErrorMessage) {
