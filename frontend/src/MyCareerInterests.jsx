@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:8080/api/career-interests";
+const API_URL = "http://https://careerbridge-backend-f2ea.onrender.com/api/career-interests";
 
 function MyCareerInterests({ student }) {
   const studentId = student?.studentId;

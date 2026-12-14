@@ -4,7 +4,7 @@ import NotificationBell from "./NotificationBell";
 import CareerBridgeChatbot from "./CareerBridgeChatbot";
 import CareerHub from "./CareerHub";
 
-const API_BASE = "http://localhost:8080/api";
+const API_BASE = "http://https://careerbridge-backend-f2ea.onrender.com/api";
 
 const formatInterviewDateTime = (value) => {
   if (!value) return "Not available";

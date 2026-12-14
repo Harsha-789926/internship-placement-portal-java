@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-const API = "http://localhost:8080/api";
+const API = "http://https://careerbridge-backend-f2ea.onrender.com/api";
 const getJobId = (job) => job.jobId ?? job.id;
 const getList = (data) => Array.isArray(data) ? data : (data?.content || data?.data || []);
 
